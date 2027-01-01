@@ -4,6 +4,7 @@ import { auth } from "./firebase";
 import { Segmented, Switch } from "./fields";
 import { Sheet } from "./Sheet";
 import { Chevron } from "./icons";
+import { lockName } from "./LockScreen";
 import { getLang, LANGS, setLang, tr } from "./i18n";
 
 /** Сырсөздү Firebase'ден текшерет: туура болсо унчукпайт, болбосо ката берет. */
@@ -40,10 +41,14 @@ function PasswordField({ id, label, value, onChange, autoComplete, show }) {
 
 const ShowToggle = ({ show, onChange }) => <Switch label={tr("Сырсөздү көрсөтүү")} checked={show} onChange={onChange} />;
 
-export function SettingsSheet({ canClear, clearHint, onPassword, onClear, onClose }) {
+export function SettingsSheet({ canClear, clearHint, lockOn, onLock, onPassword, onClear, onClose }) {
   return (
     <Sheet title={tr("Жөндөөлөр")} onClose={onClose}>
       <Segmented label={tr("Тил")} value={getLang()} onChange={setLang} options={LANGS.map((l) => ({ ...l, lang: l.id }))} />
+      <div className="apart-box">
+        <Switch label={lockName()} checked={lockOn} onChange={onLock} />
+        <small>{lockOn ? tr("Программа ачылганда сурайт.") : tr("Күйгүзсөңүз, программа ачылганда сурайт. 4 сандуу код да коёсуз.")}</small>
+      </div>
       <div className="options">
         <button className="row" type="button" onClick={onPassword}>
           <span><b>{tr("Сырсөздү өзгөртүү")}</b></span>

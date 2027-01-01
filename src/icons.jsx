@@ -76,3 +76,6 @@ export const DownloadIcon = () => <Line><path d="M12 3.500v11.500M7 10.500l5 5 5
 export const CloseIcon = () => <Line><path d="m6 6 12 12M18 6 6 18" /></Line>;
 export const RetryIcon = () => <Line><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4" /></Line>;
 export const TruckIcon = () => <Line><path d="M2.500 6.500h11v10h-11zM13.500 10h4l3.500 3.500v3h-7.500" /><circle className="wheel" cx="7" cy="17.500" r="2" /><circle className="wheel" cx="17" cy="17.500" r="2" /></Line>;
+export const BackspaceIcon = () => <Line><path d="M9 5h9.500A2.500 2.500 0 0 1 21 7.500v9a2.500 2.500 0 0 1-2.500 2.500H9a2 2 0 0 1-1.500-.7L2.500 12l5-6.300A2 2 0 0 1 9 5ZM11.500 9.500l5 5M16.500 9.500l-5 5" /></Line>;
+export const FaceIcon = () => <Line><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M8.500 9v1.500M15.500 9v1.500M12 9v4h-1M8.800 15.500c1.900 1.600 4.500 1.600 6.400 0" /></Line>;
+export const FingerIcon = () => <Line><path d="M5 9.500a7.500 7.500 0 0 1 14.500 2.700c0 2-.2 3.900-.7 5.800M4.500 14c.3-.8.400-1.600.400-2.500M12 12c0 3.400-.9 6.400-2.600 9M8.500 12a3.500 3.500 0 0 1 7 0c0 3.300-.7 6.300-2 9M8.300 15.500c-.3 1.400-.9 2.800-1.700 4" /></Line>;

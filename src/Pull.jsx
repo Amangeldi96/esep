@@ -39,7 +39,7 @@ export function PullToRefresh({ onRefresh }) {
     const start = (e) => {
       from = null;
       if (working || e.touches.length > 1 || window.scrollY > 0 || root.classList.contains("page-locked")) return;
-      if (e.target.closest(".dock, .dial, .segmented, .backdrop")) return;
+      if (e.target.closest(".dock, .dial, .segmented, .backdrop, .lock")) return;
       from = { x: e.touches[0].clientX, y: e.touches[0].clientY, on: false };
     };
     const move = (e) => {

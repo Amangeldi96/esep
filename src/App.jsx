@@ -4,6 +4,8 @@ import { auth } from "./firebase";
 import { fmt, isFailed, sumOf, summarize, toneOf, TONES } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
+import { LockOff, LockScreen, LockSetup } from "./LockScreen";
+import { AWAY_MS, dropLock, markSeen, readLock, seenLately } from "./lock";
 import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
@@ -167,6 +169,7 @@ export default function App() {
 
   const [stale, setStale] = useState(false); // акыркы тартып жаңыртуу ишке ашпай калды
 
+  const [forgetting, setForgetting] = useState(false);
   const ledger = useLedger(user?.uid);
   const { tenders, debts, folders, separate, update, canEdit } = ledger;
   const changeFiles = (num, change) => update((now) => ({
@@ -177,11 +180,39 @@ export default function App() {
 
   const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
 
+  const [locked, setLocked] = useState(false);
+  const [lockOn, setLockOn] = useState(false);
+  const started = useRef(false);
   useEffect(() => onAuthStateChanged(auth, (next) => {
+    const on = Boolean(next && readLock(next.uid));
+    setLockOn(on);
+    // Сырсөзүн жаңы эле жазып киргенден кайра код сурабайбыз.
+    setLocked(on && !started.current && !seenLately());
+    started.current = true;
     setUser(next);
     setAuthLoading(false);
     if (!next) setNewName("");
   }), []);
+
+  useEffect(() => {
+    if (!lockOn || locked) return undefined;
+    let left = 0;
+    const onChange = () => {
+      if (document.visibilityState === "hidden") {
+        left = Date.now();
+        markSeen();
+      } else if (left && Date.now() - left >= AWAY_MS) {
+        setLocked(true);
+      }
+    };
+    const onLeave = () => markSeen();
+    document.addEventListener("visibilitychange", onChange);
+    window.addEventListener("pagehide", onLeave);
+    return () => {
+      document.removeEventListener("visibilitychange", onChange);
+      window.removeEventListener("pagehide", onLeave);
+    };
+  }, [lockOn, locked]);
 
   if (authLoading) return <div className="loading-screen">{tr("Жүктөлүүдө...")}</div>;
   if (!user) return <AuthScreen onName={setNewName} />;
@@ -320,8 +351,26 @@ export default function App() {
   const openTender = shown.find((x) => `t${x.t.num}` === openId);
   const loading = ledger.load === "loading";
 
+  const forgot = async () => {
+    dropLock(user.uid);
+    setLocked(false);
+    setLockOn(false);
+    await logout();
+  };
+
   return (
-    <div className="app-shell">
+    <>
+    {locked && <LockScreen uid={user.uid} name={name} onOpen={() => setLocked(false)} onForgot={() => setForgetting(true)} />}
+    {locked && forgetting && (
+      <ConfirmSheet
+        title={tr("Кодду унуттуңузбу?")}
+        text={tr("Аккаунттан чыгасыз да, email жана сырсөз менен кайра киресиз. Тендерлериңиз менен карыздарыңыз булутта калат. Анан жаңы код коёсуз.")}
+        action={tr("Чыгуу")}
+        onClose={() => setForgetting(false)}
+        onConfirm={async () => { await forgot(); setForgetting(false); }}
+      />
+    )}
+    <div className="app-shell" inert={locked ? "" : undefined}>
       <PullToRefresh onRefresh={refresh} />
       <header className="top">
         <button className="nav-brand" type="button" onClick={() => goTo("overview")}>
@@ -517,10 +566,16 @@ export default function App() {
         <SettingsSheet
           canClear={canEdit && tenders.length + debts.length > 0}
           clearHint={tenders.length + debts.length ? tr("{t} тендер, {d} карыз", { t: tenders.length, d: debts.length }) : tr("Өчүрө турган жазуу жок")}
+          lockOn={lockOn}
+          onLock={() => open({ type: lockOn ? "lock-off" : "lock-on" })}
           onPassword={() => open({ type: "password" })}
           onClear={() => open({ type: "clear" })}
           onClose={closeSheet}
         />
+      )}
+      {sheet?.type === "lock-on" && <LockSetup user={user} onDone={() => setLockOn(true)} onClose={() => open({ type: "settings" })} />}
+      {sheet?.type === "lock-off" && (
+        <LockOff uid={user.uid} onDone={() => { dropLock(user.uid); setLockOn(false); open({ type: "settings" }); }} onClose={() => open({ type: "settings" })} />
       )}
       {sheet?.type === "password" && <PasswordSheet onClose={closeSheet} />}
       {sheet?.type === "clear" && (
@@ -541,5 +596,6 @@ export default function App() {
         <ConfirmSheet title={sheet.title} text={sheet.text} action={sheet.action} onClose={closeSheet} onConfirm={async () => { await sheet.run(); closeSheet(); }} />
       )}
     </div>
+    </>
   );
 }
