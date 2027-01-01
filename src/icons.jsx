@@ -44,3 +44,16 @@ export const ExitIcon = () => (
     <path d="M10 3.500H7A3.500 3.500 0 0 0 3.500 7v10A3.500 3.500 0 0 0 7 20.500h3M15.500 7.500 20 12l-4.500 4.500M20 12H9.500" />
   </svg>
 );
+
+const Line = ({ children }) => (
+  <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{children}</svg>
+);
+export const MailIcon = () => <Line><rect x="2.500" y="4.500" width="19" height="15" rx="4" /><path d="m3.500 7.500 7 5.200a2.500 2.500 0 0 0 3 0l7-5.200" /></Line>;
+export const LockIcon = () => <Line><rect x="4" y="10" width="16" height="11.500" rx="4" /><path d="M7.500 10V7a4.500 4.500 0 0 1 9 0v3M12 14.800v2" /></Line>;
+export const PersonIcon = () => <Line><circle cx="12" cy="7.500" r="4.500" /><path d="M3.500 21c.6-4.300 4-6.500 8.500-6.500s7.900 2.200 8.500 6.500" /></Line>;
+export const EyeIcon = ({ off }) => (
+  <Line>
+    <path d="M2 12s3.600-7 10-7 10 7 10 7-3.600 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />
+    {off && <path d="m4 3.500 16 17" />}
+  </Line>
+);

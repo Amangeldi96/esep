@@ -4,8 +4,8 @@ import { ru } from "./ru";
 // Негизги тил — кыргызча: коддогу сөздөр өзү ачкыч. Орусчасы ru.js'те.
 const KEY = "esep_lang";
 export const LANGS = [
-  { id: "ky", label: "Кыргызча" },
-  { id: "ru", label: "Русский" }
+  { id: "ky", label: "Кыргызча", short: "КЫР" },
+  { id: "ru", label: "Русский", short: "РУС" }
 ];
 
 const saved = () => {
