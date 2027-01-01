@@ -166,6 +166,26 @@ h1, h2, p, dl, dd { margin: 0; }
 .guarantee strong { font-variant-numeric: tabular-nums; }
 .guarantee .acc-chev { width: 16px; height: 16px; transform: rotate(-90deg); }
 .sheet .states { margin-bottom: 14px; }
+/* Тендердин файлдары */
+.file { display: flex; align-items: center; padding-right: 6px; }
+.file > a, .file-main { flex: 1; min-width: 0; min-height: 64px; padding: 10px 8px 10px 16px; display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.file > a:focus-visible { outline-offset: -3px; border-radius: 20px; }
+.file > a > span:last-child, .file-main > span:last-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.file b { font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file small { font-size: 13px; color: var(--quiet); }
+.file small.bad { color: var(--red); }
+.file > button { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--quiet); border-radius: 14px; }
+.file > button:active { background: var(--ground); }
+.file-badge { position: relative; flex: none; width: 44px; height: 44px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: var(--quiet); color: #fff; font-size: 12px; font-weight: 800; }
+.file-badge.pdf { background: #cf2b3c; }
+.file-badge.doc, .file-badge.docx { background: var(--blue); }
+.file-badge.xls, .file-badge.xlsx, .file-badge.csv { background: #157f4b; }
+.file-badge img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.file-badge.add { background: var(--blue-soft); color: var(--blue); }
+.file-add { width: 100%; min-height: 64px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; color: var(--blue); text-align: left; }
+.file-add:active { background: var(--ground); }
+.file-bar { display: block; height: 4px; margin-top: 3px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.file-bar i { display: block; height: 100%; border-radius: 2px; background: var(--blue); transition: width 0.2s; }
 .group-note { margin: 8px 16px 0; font-size: 13px; line-height: 1.4; color: var(--quiet); }
 .group.panel { padding: 16px; display: grid; gap: 12px; }
 .group.panel > * + * { border-top: 0; }

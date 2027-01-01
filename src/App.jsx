@@ -3,6 +3,7 @@ import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
 import { DELIVERED, DELIVERING, fmt, summarize } from "./calc";
 import { useLedger } from "./useLedger";
+import { useUploads } from "./useUploads";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
@@ -132,6 +133,10 @@ export default function App() {
 
   const ledger = useLedger(user?.uid);
   const { tenders, debts, folders, update, canEdit } = ledger;
+  const changeFiles = (num, change) => update((now) => ({
+    tenders: now.tenders.map((t) => (t.num === num ? { ...t, files: change(t.files ?? []) } : t))
+  }));
+  const uploads = useUploads(user?.uid, (num, file) => changeFiles(num, (files) => [...files, file]));
   const calc = useMemo(() => summarize(tenders, debts), [tenders, debts]);
 
   const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
@@ -177,7 +182,8 @@ export default function App() {
 
   const saveTender = (rec) => {
     const old = sheet.item;
-    const next = old ? tenders.map((t) => (t.num === old.num ? rec : t)) : [...tenders, rec];
+    // Терезе ачык турганда файл жүктөлүп бүтсө, ал жоголбосун.
+    const next = old ? tenders.map((t) => (t.num === old.num ? { ...rec, ...(t.files && { files: t.files }) } : t)) : [...tenders, rec];
     update({ tenders: next, folders: folderNames(folders, next) });
     if (tab === "tenders") setFolder(rec.company);
     if (old && openId === `t${old.num}`) setOpenId(`t${rec.num}`);
@@ -200,9 +206,17 @@ export default function App() {
     text: tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
     action: tr("Өчүрүү"),
     run: () => {
+      uploads.dropAll(t.num);
       update({ tenders: tenders.filter((x) => x.num !== t.num), folders: names });
       setOpenId(null);
     }
+  });
+  const askDeleteFile = (t, file) => open({
+    type: "confirm",
+    title: tr("Файлды өчүрөсүзбү?"),
+    text: tr("«{name}» бул тендерден алынат. Cloudinary сайтында көчүрмөсү калат, керек болсо аны ошол жерден өчүрөсүз.", { name: file.name }),
+    action: tr("Өчүрүү"),
+    run: () => changeFiles(t.num, (files) => files.filter((f) => f.id !== file.id))
   });
   const saveFolder = (name) => {
     if (sheet.item) update(renameFolder({ folders, tenders }, sheet.item, name));
@@ -324,6 +338,8 @@ export default function App() {
                 onPatch={(patch) => patchTender(openTender.t.num, patch)}
                 onEdit={() => open({ type: "tender", item: openTender.t })}
                 onDelete={() => askDeleteTender(openTender.t)}
+                uploads={uploads}
+                onDeleteFile={(file) => askDeleteFile(openTender.t, file)}
               />
             ) : folder === null ? (
               <>

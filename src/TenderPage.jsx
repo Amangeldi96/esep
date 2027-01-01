@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { DELIVERED, DELIVERING, fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { Segmented, Switch } from "./fields";
+import { Files } from "./Files";
 import { BackIcon, CheckIcon, Chevron } from "./icons";
 import { tr } from "./i18n";
 import { tenderName } from "./records";
@@ -26,7 +27,7 @@ function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
 }
 
 /** Бир тендердин өзүнчө барагы. item — summarize() тизмесинин бир сабы. */
-export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete }) {
+export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, uploads, onDeleteFile }) {
   const { t, tax, afterTax, profit, share30, rest70 } = item;
   const [asking, setAsking] = useState(null);
   const held = GUARANTEES.filter((g) => t[g.id] > 0);
@@ -74,6 +75,16 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete })
           <p className="group-note">{tr("Бул суммалар пайдадан кемитилбейт.")}</p>
         </div>
       )}
+
+      <Files
+        files={t.files ?? []}
+        jobs={uploads.jobs.filter((j) => j.num === t.num)}
+        canEdit={canEdit}
+        onAdd={(picked) => uploads.add(t.num, picked)}
+        onRetry={uploads.retry}
+        onDrop={uploads.drop}
+        onDelete={onDeleteFile}
+      />
 
       {canEdit ? (
         <>

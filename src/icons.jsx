@@ -64,3 +64,5 @@ export const PlusIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fi
 export const BackIcon = () => <Line><path d="m14.500 5-7 7 7 7" /></Line>;
 export const PencilIcon = () => <Line><path d="m4 20 1-4.500L16.200 4.300a2.400 2.400 0 0 1 3.500 3.500L8.500 19Z" /></Line>;
 export const TrashIcon = () => <Line><path d="M4 6.500h16M9.500 6V4.500a1.500 1.500 0 0 1 1.500-1.500h2a1.500 1.500 0 0 1 1.500 1.500V6M6 6.500l.8 12a2.500 2.500 0 0 0 2.500 2.500h5.400a2.500 2.500 0 0 0 2.500-2.500l.8-12M10 11v5.500M14 11v5.500" /></Line>;
+export const CloseIcon = () => <Line><path d="m6 6 12 12M18 6 6 18" /></Line>;
+export const RetryIcon = () => <Line><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4" /></Line>;

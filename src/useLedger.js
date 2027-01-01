@@ -114,8 +114,10 @@ export function useLedger(uid) {
     };
   }, [uid, attempt, push]);
 
-  const update = (patch) => {
+  // patch функция болсо, эң акыркы эсепти алат: файл жүктөлгөнчө башка өзгөртүү кирип кетиши мүмкүн.
+  const update = (change) => {
     if (load !== "ready" && load !== "local") return;
+    const patch = typeof change === "function" ? change(current.current) : change;
     const next = { ...current.current, ...patch };
     show(next);
     if (load === "local") writeLocal(uid, { ...next, pending: true, base: base.current });
