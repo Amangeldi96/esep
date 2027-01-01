@@ -114,6 +114,32 @@ export function useLedger(uid) {
     };
   }, [uid, attempt, push]);
 
+  /** Экранды тазалабай туруп, булуттагы акыркы эсепти алат. Ката болсо false. */
+  const refresh = async () => {
+    if (load === "offline" || load === "local") {
+      setAttempt((n) => n + 1);
+      return true;
+    }
+    if (load !== "ready") return true;
+    if (save === "error" || save === "waiting") await push(current.current);
+    else if (save === "idle") {
+      const mine = turn.current;
+      try {
+        const snap = await getDoc(doc(db, "users", uid));
+        const cloud = snap.exists() ? snap.data() : null;
+        // Күтүп жатканда бир нерсе өзгөртүлсө, аны баспайбыз.
+        if (mine === turn.current && hasLedger(cloud) && (cloud.updatedAt ?? null) !== base.current) {
+          base.current = cloud.updatedAt ?? null;
+          show(pick(cloud));
+          writeLocal(uid, { ...pick(cloud), pending: false, base: base.current });
+        }
+      } catch {
+        return false;
+      }
+    }
+    return true;
+  };
+
   // patch функция болсо, эң акыркы эсепти алат: файл жүктөлгөнчө башка өзгөртүү кирип кетиши мүмкүн.
   const update = (change) => {
     if (load !== "ready" && load !== "local") return;
@@ -131,6 +157,7 @@ export function useLedger(uid) {
     conflict,
     canEdit: load === "ready" || load === "local",
     update,
+    refresh,
     reload: () => setAttempt((n) => n + 1),
     retrySave: () => push(current.current),
     dismissConflict: () => setConflict(false)

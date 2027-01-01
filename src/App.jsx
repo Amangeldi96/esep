@@ -13,6 +13,7 @@ import { CopyButton } from "./CopyButton";
 import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
+import { hasNewVersion, PullToRefresh } from "./Pull";
 import { FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, NoIcon, PencilIcon, TabIcon } from "./icons";
@@ -88,10 +89,11 @@ function AddDial({ open, onClose, onPick }) {
   );
 }
 
-function Notices({ ledger }) {
+function Notices({ ledger, stale }) {
   const { load, save, conflict, reload, retrySave, dismissConflict } = ledger;
   return (
     <div className="notices" aria-live="polite">
+      {stale && load === "ready" && <div className="notice"><span>{tr("Жаңырган жок. Интернетти текшериңиз.")}</span></div>}
       {load === "offline" && (
         <div className="notice">
           <span>{tr("Булуттагы эсеп ачылган жок. Акыркы көчүрмө көрүнүп турат, өзгөртүү үчүн интернет керек.")}</span>
@@ -153,6 +155,8 @@ export default function App() {
   const [onlyFailed, setOnlyFailed] = useState(false); // папкада ишке ашпагандары гана көрүнөт
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
+
+  const [stale, setStale] = useState(false); // акыркы тартып жаңыртуу ишке ашпай калды
 
   const ledger = useLedger(user?.uid);
   const { tenders, debts, folders, update, canEdit } = ledger;
@@ -288,6 +292,13 @@ export default function App() {
     run: logout
   });
 
+  const refresh = async () => {
+    const [data, version] = await Promise.all([ledger.refresh(), hasNewVersion().catch(() => null)]);
+    setStale(!data || version === null);
+    // Сакталбай калган өзгөртүү же жүктөлүп жаткан файл болсо, баракты кайра ачпайбыз.
+    if (version && data && ledger.save === "idle" && !uploads.jobs.length) window.location.reload();
+  };
+
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
   const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
@@ -300,6 +311,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
+      <PullToRefresh onRefresh={refresh} />
       <header className="top">
         <button className="nav-brand" type="button" onClick={() => goTo("overview")}>
           <BrandLogo />
@@ -329,7 +341,7 @@ export default function App() {
       <AddDial open={dialOpen} onClose={() => setDialOpen(false)} onPick={(type) => open({ type })} />
 
       <main className="container">
-        <Notices ledger={ledger} />
+        <Notices ledger={ledger} stale={stale} />
         {loading && <div className="empty">{tr("Эсебиңиз жүктөлүүдө...")}</div>}
 
         {!loading && tab === "overview" && (
