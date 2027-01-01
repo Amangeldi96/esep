@@ -1,14 +1,34 @@
-import React from "react";
-import { DELIVERED, DELIVERING, fmt, GUARANTEES } from "./calc";
+import React, { useState } from "react";
+import { DELIVERED, DELIVERING, fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { Segmented, Switch } from "./fields";
-import { BackIcon } from "./icons";
+import { BackIcon, CheckIcon, Chevron } from "./icons";
 import { tr } from "./i18n";
 import { tenderName } from "./records";
+import { Sheet } from "./Sheet";
+
+/** ГОПП же ГОИКтин абалын тандоо: басканда дароо коюлат да, терезе жабылат. */
+function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
+  const now = guaranteeState(tender, guarantee.id);
+  return (
+    <Sheet title={`${guarantee.label}: ${fmt(tender[guarantee.id])}`} onClose={onClose}>
+      <div className="states" role="group" aria-label={tr("Абалы")}>
+        {GUARANTEE_STATES.map((s) => (
+          <button key={s.id} type="button" className={`state ${s.id}`} aria-pressed={s.id === now.id} onClick={() => onPick(s.id)}>
+            <span>{tr(s.label)}</span>
+            {s.id === now.id && <CheckIcon />}
+          </button>
+        ))}
+      </div>
+      <button className="btn secondary full" type="button" onClick={onClose}>{tr("Жабуу")}</button>
+    </Sheet>
+  );
+}
 
 /** Бир тендердин өзүнчө барагы. item — summarize() тизмесинин бир сабы. */
 export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete }) {
   const { t, tax, afterTax, profit, share30, rest70 } = item;
+  const [asking, setAsking] = useState(null);
   const held = GUARANTEES.filter((g) => t[g.id] > 0);
   return (
     <>
@@ -39,12 +59,17 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete })
 
       {held.length > 0 && (
         <div>
-          <div className="group">
-            <table className="tbl">
-              <tbody>
-                {held.map((g) => <tr key={g.id}><td>{g.label}</td><td>{fmt(t[g.id])}</td></tr>)}
-              </tbody>
-            </table>
+          <div className="states">
+            {held.map((g) => {
+              const state = guaranteeState(t, g.id);
+              return (
+                <button key={g.id} type="button" className={`state guarantee ${state.id}`} disabled={!canEdit} onClick={() => setAsking(g)}>
+                  <span><b>{g.label}</b><small>{tr(state.label)}</small></span>
+                  <strong>{fmt(t[g.id])}</strong>
+                  {canEdit && <Chevron />}
+                </button>
+              );
+            })}
           </div>
           <p className="group-note">{tr("Бул суммалар пайдадан кемитилбейт.")}</p>
         </div>
@@ -69,6 +94,17 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete })
         </>
       ) : (
         <p className="group-note">{tr(t.status === DELIVERED ? DELIVERED : DELIVERING)}</p>
+      )}
+      {asking && (
+        <GuaranteeSheet
+          guarantee={asking}
+          tender={t}
+          onPick={(state) => {
+            onPatch({ [`${asking.id}State`]: state });
+            setAsking(null);
+          }}
+          onClose={() => setAsking(null)}
+        />
       )}
     </>
   );

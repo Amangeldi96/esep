@@ -150,6 +150,22 @@ h1, h2, p, dl, dd { margin: 0; }
 .folder-head h1 { font-size: 24px; }
 .tender-title { display: flex; flex-wrap: wrap; align-items: center; }
 .tender-row .acc-chev { transform: rotate(-90deg); }
+/* ГОПП, ГОИК абалы: кызыл — төлөнө элек, сары — төлөндү, жашыл — кайтарылды */
+.states { display: grid; gap: 8px; }
+.state { width: 100%; min-height: 58px; padding: 10px 16px; border-radius: 18px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 17px; font-weight: 700; transition: background 0.25s, transform 0.2s; }
+.state:active:enabled { transform: scale(0.98); }
+.state:disabled { opacity: 1; }
+.state > span { flex: 1; min-width: 0; }
+.state.unpaid { background: #cf2b3c; color: #fff; }
+.state.paid { background: #ffd034; color: #2c2200; }
+.state.returned { background: #157f4b; color: #fff; }
+.state svg { flex: none; width: 24px; height: 24px; stroke-width: 3; color: inherit; }
+.guarantee > span { display: grid; gap: 1px; }
+.guarantee b { font-size: 16px; }
+.guarantee small { font-size: 13.5px; font-weight: 600; }
+.guarantee strong { font-variant-numeric: tabular-nums; }
+.guarantee .acc-chev { width: 16px; height: 16px; transform: rotate(-90deg); }
+.sheet .states { margin-bottom: 14px; }
 .group-note { margin: 8px 16px 0; font-size: 13px; line-height: 1.4; color: var(--quiet); }
 .group.panel { padding: 16px; display: grid; gap: 12px; }
 .group.panel > * + * { border-top: 0; }

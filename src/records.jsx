@@ -61,6 +61,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
     const sums = {};
     for (const g of GUARANTEES) {
       sums[g.id] = held[g.id].on ? parseMoney(held[g.id].sum) : 0;
+      if (!held[g.id].on) sums[`${g.id}State`] = "unpaid";
       if (held[g.id].on && !(sums[g.id] > 0)) return error.fail(`t-${g.id}`, tr("{name} суммасын жазыңыз же белгисин алып салыңыз.", { name: g.label }));
     }
     onSave({

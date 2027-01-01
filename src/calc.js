@@ -10,6 +10,15 @@ export const GUARANTEES = [
   { id: "goik", label: "ГОИК" }
 ];
 
+// Күрөөнүн абалы тендерде «goppState», «goikState» болуп сакталат.
+export const GUARANTEE_STATES = [
+  { id: "unpaid", label: "Төлөнө элек" },
+  { id: "paid", label: "Төлөндү" },
+  { id: "returned", label: "Кайтарылды" }
+];
+export const guaranteeState = (tender, id) =>
+  GUARANTEE_STATES.find((s) => s.id === tender[`${id}State`]) ?? GUARANTEE_STATES[0];
+
 export const fmt = (n) =>
   `${Number(n || 0).toLocaleString("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} сом`;
 
