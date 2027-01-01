@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { fmt, parseMoney } from "./calc";
+import { GlassToggle, Glide } from "./Glide";
 import { CheckIcon } from "./icons";
 import { tr } from "./i18n";
 
@@ -53,23 +54,12 @@ export function Segmented({ label, value, options, onChange }) {
   return (
     <div className="field">
       <span className="field-name">{label}</span>
-      <div className="segmented" role="group" aria-label={label}>
-        {options.map((o) => (
-          <button key={o.id} type="button" lang={o.lang} aria-pressed={value === o.id} onClick={() => onChange(o.id)}>{o.label}</button>
-        ))}
-      </div>
+      <Glide label={label} value={value} options={options} onChange={onChange} />
     </div>
   );
 }
 
-export function Switch({ label, checked, onChange }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} className="switch" onClick={() => onChange(!checked)}>
-      <span>{label}</span>
-      <i aria-hidden="true" />
-    </button>
-  );
-}
+export { GlassToggle as Switch };
 
 /** Белги койгондо астынан суммасын жаза турган талаа ачылат. */
 export function MoneyCheck({ id, label, on, onToggle, value, onChange, error }) {

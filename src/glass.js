@@ -60,7 +60,7 @@ const compile = (gl, type, source) => {
   return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null;
 };
 
-export function createGlass(canvas) {
+export function createGlass(canvas, box = LENS_BOX) {
   const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false });
   if (!gl) return null;
   const vs = compile(gl, gl.VERTEX_SHADER, VERT);
@@ -87,9 +87,13 @@ export function createGlass(canvas) {
   const loc = Object.fromEntries(["box", "sceneSize", "centre", "halfSize", "dpr", "p", "margin"].map((k) => [k, u(k)]));
   const scene = document.createElement("canvas");
   const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
-  canvas.width = LENS_BOX.w * dpr;
-  canvas.height = LENS_BOX.h * dpr;
-  gl.viewport(0, 0, canvas.width, canvas.height);
+  const fit = (next) => {
+    box = next;
+    canvas.width = box.w * dpr;
+    canvas.height = box.h * dpr;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+  };
+  fit(box);
   let alive = true;
   let size = [1, 1];
   canvas.addEventListener("webglcontextlost", () => { alive = false; });
@@ -168,7 +172,7 @@ export function createGlass(canvas) {
 
   const draw = (x, y, w, h, p) => {
     if (!alive) return false;
-    gl.uniform2f(loc.box, LENS_BOX.w, LENS_BOX.h);
+    gl.uniform2f(loc.box, box.w, box.h);
     gl.uniform2f(loc.sceneSize, size[0], size[1]);
     gl.uniform2f(loc.centre, x, y);
     gl.uniform2f(loc.halfSize, w / 2, h / 2);
@@ -179,5 +183,47 @@ export function createGlass(canvas) {
     return true;
   };
 
-  return { capture, draw };
+  /** Абал тандагычтын сүрөтү: тилке жана сөздөр, баары линзанын түсүндө. */
+  const captureRow = (track, next, ink) => {
+    if (!alive) return;
+    if (next.w !== box.w || next.h !== box.h) fit(next);
+    const w = track.offsetWidth;
+    const h = track.offsetHeight;
+    size = [w + M * 2, h + M * 2];
+    scene.width = Math.round(size[0] * dpr);
+    scene.height = Math.round(size[1] * dpr);
+    const g = scene.getContext("2d");
+    g.scale(dpr, dpr);
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, size[0], size[1]);
+    g.translate(M, M);
+    g.beginPath();
+    g.arc(h / 2, h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
+    g.arc(w - h / 2, h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
+    g.closePath();
+    g.fillStyle = "#f6f5f9";
+    g.fill();
+    g.lineWidth = 0.6;
+    g.strokeStyle = "rgba(13,13,15,0.22)";
+    g.stroke();
+    g.fillStyle = ink;
+    g.textAlign = "center";
+    g.textBaseline = "alphabetic";
+    for (const button of track.querySelectorAll("button")) {
+      const css = getComputedStyle(button);
+      g.font = `${css.fontWeight} ${css.fontSize} ${css.fontFamily}`;
+      if ("letterSpacing" in g) g.letterSpacing = css.letterSpacing === "normal" ? "0px" : css.letterSpacing;
+      const f = g.measureText(button.textContent);
+      const up = f.fontBoundingBoxAscent ?? 12;
+      const low = f.fontBoundingBoxDescent ?? 4;
+      g.fillText(button.textContent, button.offsetLeft + button.offsetWidth / 2, h / 2 + (up - low) / 2);
+    }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
+  };
+  const free = () => {
+    alive = false;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+  };
+
+  return { capture, captureRow, draw, free };
 }

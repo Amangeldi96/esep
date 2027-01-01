@@ -2,20 +2,11 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddIcon, TabIcon } from "./icons";
 import { createGlass, LENS_BOX } from "./glass";
 import { tr } from "./i18n";
+import { clamp, mix, reduced, spring } from "./motion";
 
 const H = 62; // менюнун бийиктиги
 const GROW = 0.026;
 const PAD = 9; // уячалардын эки четиндеги боштук
-
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const mix = (a, b, t) => a + (b - a) * t;
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-// Пружина: [абал, ылдамдык]
-const spring = (s, to, stiffness, damping, dt) => {
-  s[1] += (stiffness * (to - s[0]) - damping * s[1]) * dt;
-  s[0] += s[1] * dt;
-};
 
 const Items = ({ items }) => items.map((item) => (
   <span key={item.id} className="dock-item">
