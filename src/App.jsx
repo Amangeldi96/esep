@@ -9,7 +9,8 @@ import {
 import { auth } from "./firebase";
 import { DELIVERED, DELIVERING, fmt, parseMoney, parsePercent, summarize } from "./calc";
 import { useLedger } from "./useLedger";
-import { AddIcon, BrandLogo, Chevron, MoreIcon, TabIcon } from "./icons";
+import { Dock } from "./Dock";
+import { BrandLogo, Chevron, MoreIcon } from "./icons";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Башкы" },
@@ -418,7 +419,6 @@ export default function App() {
 
   const name = user.displayName || newName || user.email?.split("@")[0] || "Колдонуучу";
   const loading = ledger.load === "loading";
-  const tabIndex = NAV_ITEMS.findIndex((n) => n.id === tab);
   const addItems = (
     <>
       <button className="pop-item" type="button" disabled={!canEdit} onClick={() => open({ type: "tender" })}>Тендер кошуу</button>
@@ -608,20 +608,7 @@ export default function App() {
         )}
       </main>
 
-      <div className="dock">
-        <nav className="dock-pill glass" aria-label="Мобилдик меню" style={{ "--i": tabIndex }}>
-          <span className="dock-active" aria-hidden="true" />
-          {NAV_ITEMS.map((item) => (
-            <button key={item.id} type="button" aria-current={tab === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>
-              <TabIcon id={item.id} />
-              <span>{item.label}</span>
-            </button>
-          ))}
-        </nav>
-        <button type="button" className="dock-add glass" onClick={add} disabled={!canEdit} aria-label="Кошуу">
-          <AddIcon />
-        </button>
-      </div>
+      <Dock items={NAV_ITEMS} tab={tab} onSelect={goTo} onAdd={add} canAdd={canEdit} />
 
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} onSave={saveTender} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}

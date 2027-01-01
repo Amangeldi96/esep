@@ -207,11 +207,26 @@ h1, h2, p, dl, dd { margin: 0; }
     display: flex;
     justify-content: center;
     gap: 7px;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
-  /* Тандалган бөлүктүн көлөкөсү уячадан бир аз кенен, үлгүдөгүдөй */
+  .dock-shape {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1px;
+    height: 62px;
+    overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 7px 12px rgba(30, 28, 50, 0.1));
+  }
+  .dock-shape .base { fill-opacity: 0.9; stroke: rgba(13, 13, 15, 0.34); stroke-width: 0.6; }
+  .dock-shape .lit { fill: #fff; opacity: calc(var(--p, 0) * 0.9); }
+
   .dock-pill {
-    --cell: calc((100% - 18px) / 4);
     position: relative;
+    z-index: 1;
     flex: 1;
     max-width: 380px;
     height: 62px;
@@ -219,33 +234,101 @@ h1, h2, p, dl, dd { margin: 0; }
     border-radius: 31px;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    touch-action: none;
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
   }
-  .dock-active {
-    position: absolute;
-    top: 4px;
-    left: calc(4px + var(--i) * var(--cell));
-    width: calc(var(--cell) + 10px);
-    height: 54px;
-    border-radius: 27px;
-    background: var(--press);
-    transition: left 0.38s var(--ease);
-  }
-  .dock-pill button {
-    position: relative;
+  .dock-item {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 3px;
+    height: 62px;
     font-size: 10.5px;
     font-weight: 600;
+    line-height: 13px;
     white-space: nowrap;
-    border-radius: 27px;
   }
-  .dock-pill [aria-current] { color: var(--blue); }
-  .dock-add { flex: none; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; color: var(--blue); }
+  button.dock-item { border-radius: 27px; }
+
+  /* Линза: тынч турганда боз көлөкө, басканда айнек */
+  .lens {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 1;
+    border-radius: 999px;
+    pointer-events: none;
+    will-change: transform, width, height;
+  }
+  .lens::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    opacity: var(--p, 0);
+    box-shadow: 0 0 0 0.6px rgba(13, 13, 15, 0.38), 0 9px 16px rgba(30, 28, 50, 0.16);
+  }
+  .lens-body {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    overflow: hidden;
+    background: var(--press);
+    isolation: isolate;
+  }
+  .lens-body::before, .lens-body::after { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: var(--p, 0); }
+  .lens-body::before { background: #fdfcff; }
+  .lens-body::after {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.9),
+      inset 0 7px 5px -4px rgba(70, 66, 92, 0.24),
+      inset 0 -7px 5px -4px rgba(70, 66, 92, 0.2),
+      inset 7px 0 9px -6px rgba(70, 120, 255, 0.28),
+      inset -7px 0 9px -6px rgba(255, 90, 210, 0.24);
+  }
+  .lens-row {
+    position: absolute;
+    top: var(--dy);
+    left: var(--dx);
+    width: var(--row);
+    height: 62px;
+    padding: 0 9px;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    transform-origin: var(--ox) 50%;
+  }
+  .lens-row.main {
+    color: var(--blue);
+    transform: scale(calc(1 + var(--p, 0) * 0.14));
+  }
+  /* Четки сынуу: ошол эле иконалар чоюлуп, эки түскө ажырайт */
+  .lens-edge {
+    position: absolute;
+    inset: 0;
+    opacity: var(--p, 0);
+    background: #fdfcff;
+    -webkit-mask-image: radial-gradient(closest-side, transparent 80%, #000 88%);
+    mask-image: radial-gradient(closest-side, transparent 80%, #000 88%);
+  }
+  .lens-edge .lens-row { mix-blend-mode: multiply; transform: translateX(var(--shift)) scale(1.34, 1.14); }
+
+  .dock-add {
+    position: relative;
+    flex: none;
+    width: 62px;
+    height: 62px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    color: var(--blue);
+    -webkit-backdrop-filter: blur(18px) saturate(1.6);
+    backdrop-filter: blur(18px) saturate(1.6);
+    transition: transform 0.25s var(--ease);
+  }
   .dock-add:disabled { opacity: 1; color: #8a8795; }
-  .dock-add:active:enabled { background: var(--press); }
+  .dock-add:active:enabled { transform: scale(1.1); }
 }
 
 @media (max-width: 359px) {
