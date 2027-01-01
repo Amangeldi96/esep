@@ -9,7 +9,7 @@ import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
 import { TenderPage } from "./TenderPage";
 import { CopyButton } from "./CopyButton";
-import { byDay, dayText, debtDay } from "./dates";
+import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
 import { FolderGrid, FolderSheet } from "./folders";
@@ -24,6 +24,7 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
+const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
@@ -303,9 +304,9 @@ export default function App() {
               <section>
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
                 <div className="group">
-                  {calc.list.slice(-3).reverse().map(({ t, share30 }) => (
+                  {calc.list.slice(0, 3).map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
-                      <span><b className="code">{tenderName(t)}</b><small>{tenderAbout(t) || tr(t.status || DELIVERING)}</small></span>
+                      <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(t.status || DELIVERING)].filter(Boolean).join(", ")}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
                   ))}
@@ -315,7 +316,7 @@ export default function App() {
               <section>
                 <h2 className="group-title">{tr("Акыркы карыздар")}</h2>
                 <div className="group">
-                  {byDay(debts).slice(-3).reverse().map((d) => (
+                  {debtsByDay(debts).slice(0, 3).map((d) => (
                     <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
                       <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
                       <span className="sum">{fmt(d.amount)}</span>
@@ -376,6 +377,7 @@ export default function App() {
                     <div className="tender-info">
                       <span>
                         {t.goods && <small>{t.goods}</small>}
+                        {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
                         <small>{tr(t.status === DELIVERED ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
                       </span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
@@ -395,7 +397,7 @@ export default function App() {
               <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, ачык үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
             </div>
             <div className="group">
-              {byDay(debts).map((d) => {
+              {debtsByDay(debts).map((d) => {
                 const isOpen = openId === d.id;
                 return (
                   <section key={d.id} className={`acc-item ${isOpen ? "open" : ""}`}>

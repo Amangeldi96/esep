@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { DELIVERED, DELIVERING, GUARANTEES, parseMoney, parsePercent } from "./calc";
 import { DateField } from "./DateField";
-import { debtDay, todayIso } from "./dates";
+import { debtDay, tenderDay, todayIso } from "./dates";
 import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
 import { FolderPicker } from "./folders";
 import { tr } from "./i18n";
@@ -25,6 +25,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   const [code, setCode] = useState(tender?.code ?? "");
   const [company, setCompany] = useState(tender?.company ?? folder ?? "");
   const [goods, setGoods] = useState(tender?.goods ?? "");
+  const [day, setDay] = useState(tender ? tenderDay(tender) : todayIso());
   const [won, setWon] = useState(editable(tender?.won));
   const [expense, setExpense] = useState(editable(tender?.expense));
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
@@ -71,6 +72,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
       code,
       company: company.trim(),
       goods: goods.trim(),
+      day,
       taxRate,
       won: wonSum,
       expense: expenseSum,
@@ -96,6 +98,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
         />
         <FolderPicker names={folders} value={company} onChange={setCompany} />
         <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={goods} onChange={setGoods} placeholder={tr("Мисалы: кеңсе эмереги")} />
+        <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
         <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" error={error.of("t-won")} />
         <div className="row-2">
           <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />

@@ -49,5 +49,13 @@ export function debtDay(debt) {
   return made ? isoFrom(new Date(Number(made[1]))) : "";
 }
 
-/** Күнү боюнча иреттейт; күнү жоктор башында, өз иретинде калат. */
-export const byDay = (debts) => [...debts].sort((a, b) => debtDay(a).localeCompare(debtDay(b)));
+/** Тендердин күнү; мурда кошулгандарында жок болушу мүмкүн. */
+export const tenderDay = (t) => (partsOf(t?.day) ? t.day : "");
+
+/** Жаңысы өйдөдө. Күнү бирдей болсо кийин кошулганы өйдө, күнү жоктор эң ылдыйда. */
+const newestFirst = (items, dayOf) => items
+  .map((item, at) => ({ item, at, day: dayOf(item) }))
+  .sort((a, b) => b.day.localeCompare(a.day) || b.at - a.at)
+  .map((x) => x.item);
+export const debtsByDay = (debts) => newestFirst(debts, debtDay);
+export const tendersByDay = (tenders) => newestFirst([...tenders].sort((a, b) => a.num - b.num), tenderDay);

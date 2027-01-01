@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { byDay, dayText, debtDay, isoOf, monthCells } from "./dates.js";
+import { dayText, debtDay, debtsByDay, isoOf, monthCells, tendersByDay } from "./dates.js";
 
 test("айдын торчосу дүйшөмбүдөн башталат", () => {
   const jan = monthCells(2027, 0); // 1-январь 2027 — жума
@@ -20,7 +20,7 @@ test("күндүн жазылышы", () => {
   assert.equal(dayText("ky", ""), "");
 });
 
-test("карыздар күнү боюнча иреттелет, эскилери жоголбойт", () => {
+test("карыздар: жаңысы өйдөдө, күнү жогу ылдыйда", () => {
   const list = [
     { id: "d1", label: "base" },
     { id: "a", day: "2027-01-02" },
@@ -28,5 +28,11 @@ test("карыздар күнү боюнча иреттелет, эскилер�
     { id: `d_${new Date(2026, 11, 20, 12).getTime()}` }
   ];
   assert.equal(debtDay(list[3]), "2026-12-20");
-  assert.deepEqual(byDay(list).map((d) => debtDay(d)), ["", "2026-12-05", "2026-12-20", "2027-01-02"]);
+  assert.deepEqual(debtsByDay(list).map((d) => debtDay(d)), ["2027-01-02", "2026-12-20", "2026-12-05", ""]);
+});
+
+test("тендерлер: жаңысы өйдөдө, бир күндүкүнөн кийин кошулганы өйдө", () => {
+  const list = [{ num: 1 }, { num: 2 }, { num: 3, day: "2026-12-05" }, { num: 4, day: "2027-01-01" }, { num: 5, day: "2026-12-05" }, { num: 6, day: "" }];
+  assert.deepEqual(tendersByDay(list).map((t) => t.num), [4, 5, 3, 6, 2, 1]);
+  assert.equal(list[0].num, 1);
 });

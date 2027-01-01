@@ -1,3 +1,5 @@
+import { tendersByDay } from "./dates.js";
+
 // Акча эсептери жана сандарды окуу. Бул жерде React да, Firebase да жок.
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
@@ -76,7 +78,7 @@ export function calcTender(t) {
 }
 
 export function summarize(tenders, debts) {
-  const list = [...tenders].sort((a, b) => a.num - b.num).map((t) => ({ t, ...calcTender(t) }));
+  const list = tendersByDay(tenders).map((t) => ({ t, ...calcTender(t) }));
   const sum = (items) => round2(items.reduce((s, x) => s + x.share30, 0));
   const totalShare = sum(list);
   const openShare = sum(list.filter((x) => !x.t.closedInCash));

@@ -4,7 +4,8 @@ import { CopyButton } from "./CopyButton";
 import { Segmented, Switch } from "./fields";
 import { Files } from "./Files";
 import { BackIcon, CheckIcon, Chevron } from "./icons";
-import { tr } from "./i18n";
+import { dayText, tenderDay } from "./dates";
+import { getLang, tr } from "./i18n";
 import { tenderName } from "./records";
 import { Sheet } from "./Sheet";
 
@@ -47,6 +48,7 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
       <div className="group">
         <table className="tbl">
           <tbody>
+            {tenderDay(t) && <tr><td>{tr("Качан болгон")}</td><td>{dayText(getLang(), tenderDay(t))}</td></tr>}
             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
             <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
             <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>
