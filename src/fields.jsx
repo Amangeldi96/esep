@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import { fmt, parseMoney } from "./calc";
 import { tr } from "./i18n";
 
@@ -46,27 +46,6 @@ export function MoneyField(props) {
     ? ""
     : Number.isNaN(parsed) ? tr("Сумманы цифра менен жазыңыз, мисалы 1350000") : fmt(parsed);
   return <Field inputMode="decimal" {...props} hint={hint} hintClass={Number.isNaN(parsed) ? "bad" : ""} />;
-}
-
-/** Мурда жазылгандардан сунуш: талаанын астында баскыч болуп чыгат. */
-export function SuggestField({ options, ...props }) {
-  const [near, setNear] = useState(false);
-  const input = useRef(null);
-  const typed = props.value.trim().toLowerCase();
-  const list = options.filter((o) => o.toLowerCase().includes(typed) && o.toLowerCase() !== typed).slice(0, 4);
-  return (
-    <div onFocus={() => setNear(true)} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setNear(false)} ref={input}>
-      <Field {...props}>
-        {near && list.length > 0 && (
-          <span className="suggest">
-            {list.map((o) => (
-              <button key={o} type="button" onPointerDown={(e) => e.preventDefault()} onClick={() => props.onChange(o)}>{o}</button>
-            ))}
-          </span>
-        )}
-      </Field>
-    </div>
-  );
 }
 
 export function Segmented({ label, value, options, onChange }) {

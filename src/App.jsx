@@ -9,8 +9,10 @@ import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
 import { CopyButton } from "./CopyButton";
 import { byDay, dayText, debtDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
+import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
+import { FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
-import { BrandLogo, Chevron, ExitIcon, GearIcon, TabIcon } from "./icons";
+import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, PencilIcon, PlusIcon, TabIcon, TrashIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
 
 const NAV_ITEMS = [
@@ -123,12 +125,15 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [tab, setTab] = useState("overview");
   const [openId, setOpenId] = useState(null);
+  const [folder, setFolder] = useState(null); // null — папкалар, "" — папкасыз тендерлер
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
 
   const ledger = useLedger(user?.uid);
-  const { tenders, debts, update, canEdit } = ledger;
+  const { tenders, debts, folders, update, canEdit } = ledger;
   const calc = useMemo(() => summarize(tenders, debts), [tenders, debts]);
+
+  const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
 
   useEffect(() => onAuthStateChanged(auth, (next) => {
     setUser(next);
@@ -146,19 +151,33 @@ export default function App() {
   const closeSheet = () => setSheet(null);
   const goTo = (id) => {
     setTab(id);
+    setFolder(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
   };
   const logout = async () => {
     setDialOpen(false);
     await signOut(auth);
-    setTab("overview");
+    goTo("overview");
     setOpenId(null);
+  };
+
+  const openFolder = (name) => {
+    setFolder(name);
+    setOpenId(null);
+    window.scrollTo(0, 0);
+  };
+  const showTender = (t) => {
+    goTo("tenders");
+    setFolder(t.company || "");
+    setOpenId(`t${t.num}`);
   };
 
   const saveTender = (rec) => {
     const old = sheet.item;
-    update({ tenders: old ? tenders.map((t) => (t.num === old.num ? rec : t)) : [...tenders, rec] });
+    const next = old ? tenders.map((t) => (t.num === old.num ? rec : t)) : [...tenders, rec];
+    update({ tenders: next, folders: folderNames(folders, next) });
+    if (tab === "tenders") setFolder(rec.company);
     if (old && openId === `t${old.num}`) setOpenId(`t${rec.num}`);
     closeSheet();
   };
@@ -178,8 +197,29 @@ export default function App() {
     title: tr("Тендерди өчүрөсүзбү?"),
     text: tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
     action: tr("Өчүрүү"),
-    run: () => update({ tenders: tenders.filter((x) => x.num !== t.num) })
+    run: () => update({ tenders: tenders.filter((x) => x.num !== t.num), folders: names })
   });
+  const saveFolder = (name) => {
+    if (sheet.item) update(renameFolder({ folders, tenders }, sheet.item, name));
+    else update({ folders: [...names, name] });
+    openFolder(name);
+    closeSheet();
+  };
+  const askDeleteFolder = (name) => {
+    const count = tenders.filter((t) => inFolder(t, name)).length;
+    open({
+      type: "confirm",
+      title: tr("Папканы өчүрөсүзбү?"),
+      text: count
+        ? tr("«{name}» папкасы өчөт. Ичиндеги {n} тендер өчпөйт, «Папкасыз» дегенге өтөт.", { name, n: count })
+        : tr("«{name}» папкасы бош, ал өчөт.", { name }),
+      action: tr("Өчүрүү"),
+      run: () => {
+        update(removeFolder({ folders, tenders }, name));
+        setFolder(null);
+      }
+    });
+  };
   const askDeleteDebt = (d) => open({
     type: "confirm",
     title: tr("Карызды өчүрөсүзбү?"),
@@ -199,6 +239,7 @@ export default function App() {
 
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
   const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
+  const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
   const loading = ledger.load === "loading";
 
   return (
@@ -243,7 +284,7 @@ export default function App() {
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
                 <div className="group">
                   {calc.list.slice(-3).reverse().map(({ t, share30 }) => (
-                    <button className="row" type="button" key={t.num} onClick={() => { goTo("tenders"); setOpenId(`t${t.num}`); }}>
+                    <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
                       <span><b className="code">{tenderName(t)}</b><small>{tenderAbout(t) || tr(t.status || DELIVERING)}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
@@ -269,12 +310,31 @@ export default function App() {
 
         {!loading && tab === "tenders" && (
           <>
-            <div className="page-head">
-              <h1>{tr("Тендерлер")}</h1>
-              <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: tenders.length, sum: fmt(calc.totalShare) })}</p>
-            </div>
-            <div className="group">
-              {calc.list.map(({ t, tax, afterTax, profit, share30, rest70 }) => {
+            {folder === null ? (
+              <>
+                <div className="page-head">
+                  <h1>{tr("Тендерлер")}</h1>
+                  <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: tenders.length, sum: fmt(calc.totalShare) })}</p>
+                </div>
+                <FolderGrid names={names} list={calc.list} canAdd={canEdit} onAdd={() => open({ type: "folder" })} onOpen={openFolder} />
+              </>
+            ) : (
+              <div className="folder-head">
+                <button type="button" className="round glass" aria-label={tr("Папкаларга кайтуу")} onClick={() => openFolder(null)}><BackIcon /></button>
+                <div className="page-head">
+                  <h1>{folder || tr("Папкасыз")}</h1>
+                  <p>{shown.length ? tr("{n} тендер, {sum}", { n: shown.length, sum: fmt(shown.reduce((sum, x) => sum + x.share30, 0)) }) : tr("Бош")}</p>
+                </div>
+                {folder && canEdit && (
+                  <div className="folder-tools">
+                    <button type="button" aria-label={tr("Папканын атын өзгөртүү")} onClick={() => open({ type: "folder", item: folder })}><PencilIcon /></button>
+                    <button type="button" className="danger" aria-label={tr("Папканы өчүрүү")} onClick={() => askDeleteFolder(folder)}><TrashIcon /></button>
+                  </div>
+                )}
+              </div>
+            )}
+            {folder !== null && <div className="group">
+              {shown.map(({ t, tax, afterTax, profit, share30, rest70 }) => {
                 const isOpen = openId === `t${t.num}`;
                 const delivered = t.status === DELIVERED;
                 return (
@@ -287,7 +347,7 @@ export default function App() {
                       </div>
                       <div className="tender-info">
                         <span>
-                          {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
+                          {t.goods && <small>{t.goods}</small>}
                           <small>{tr(delivered ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
                         </span>
                         <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
@@ -297,7 +357,6 @@ export default function App() {
                       <div className="acc-body">
                         <table className="tbl">
                           <tbody>
-                            {t.company && <tr className="about"><td>{tr("Компания")}</td><td>{t.company}</td></tr>}
                             {t.goods && <tr className="about"><td>{tr("Товар")}</td><td>{t.goods}</td></tr>}
                             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
                             <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
@@ -325,9 +384,12 @@ export default function App() {
                   </section>
                 );
               })}
-              {!tenders.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
-            </div>
-            {tenders.length > 0 && <p className="foot-note">{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</p>}
+              {!shown.length && <div className="empty">{tr("Папка бош. Ылдыйдан тендер кошуңуз.")}</div>}
+              {canEdit && (
+                <button className="row add-row" type="button" onClick={() => open({ type: "tender" })}><PlusIcon />{tr("Тендер кошуу")}</button>
+              )}
+            </div>}
+            {shown.some((x) => x.t.closedInCash) && <p className="foot-note">{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</p>}
           </>
         )}
 
@@ -389,7 +451,8 @@ export default function App() {
 
       <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
-      {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} onSave={saveTender} onClose={closeSheet} />}
+      {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} folders={names} folder={folder} onSave={saveTender} onClose={closeSheet} />}
+      {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} onSave={saveFolder} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}
       {sheet?.type === "settings" && (
         <SettingsSheet
@@ -404,7 +467,7 @@ export default function App() {
       {sheet?.type === "clear" && (
         <ClearSheet
           text={tr("{t} тендер жана {d} карыз жазуусу биротоло өчөт. Аккаунтуңуз калат.", { t: tenders.length, d: debts.length })}
-          onClear={() => { update({ tenders: [], debts: [] }); closeSheet(); }}
+          onClear={() => { update({ tenders: [], debts: [], folders: [] }); closeSheet(); }}
           onClose={closeSheet}
         />
       )}

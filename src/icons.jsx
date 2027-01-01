@@ -60,3 +60,7 @@ export const EyeIcon = ({ off }) => (
 export const CopyIcon = () => <Line><rect x="8.500" y="8.500" width="12.500" height="12.500" rx="3.500" /><path d="M15.500 5.500A2.500 2.500 0 0 0 13 3H6a3 3 0 0 0-3 3v7a2.500 2.500 0 0 0 2.500 2.500" /></Line>;
 export const CheckIcon = () => <Line><path d="m4.500 12.500 5 5 10-11" /></Line>;
 export const CalendarIcon = () => <Line><rect x="3" y="4.500" width="18" height="16.500" rx="4.500" /><path d="M3.500 10h17M8 2.500v4M16 2.500v4" /></Line>;
+export const PlusIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>;
+export const BackIcon = () => <Line><path d="m14.500 5-7 7 7 7" /></Line>;
+export const PencilIcon = () => <Line><path d="m4 20 1-4.500L16.200 4.300a2.400 2.400 0 0 1 3.500 3.500L8.500 19Z" /></Line>;
+export const TrashIcon = () => <Line><path d="M4 6.500h16M9.500 6V4.500a1.500 1.500 0 0 1 1.500-1.500h2a1.500 1.500 0 0 1 1.500 1.500V6M6 6.500l.8 12a2.500 2.500 0 0 0 2.500 2.500h5.400a2.500 2.500 0 0 0 2.500-2.500l.8-12M10 11v5.500M14 11v5.500" /></Line>;

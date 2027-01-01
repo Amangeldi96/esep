@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { DELIVERED, DELIVERING, parseMoney, parsePercent } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, todayIso } from "./dates";
-import { Field, MoneyField, Segmented, SuggestField, useFieldError } from "./fields";
+import { Field, MoneyField, Segmented, useFieldError } from "./fields";
+import { FolderPicker } from "./folders";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
 
@@ -20,9 +21,9 @@ const Actions = ({ onClose }) => (
   </div>
 );
 
-export function TenderSheet({ tender, tenders, onSave, onClose }) {
+export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose }) {
   const [code, setCode] = useState(tender?.code ?? "");
-  const [company, setCompany] = useState(tender?.company ?? "");
+  const [company, setCompany] = useState(tender?.company ?? folder ?? "");
   const [goods, setGoods] = useState(tender?.goods ?? "");
   const [won, setWon] = useState(editable(tender?.won));
   const [expense, setExpense] = useState(editable(tender?.expense));
@@ -30,7 +31,6 @@ export function TenderSheet({ tender, tenders, onSave, onClose }) {
   const [status, setStatus] = useState(tender?.status === DELIVERED ? DELIVERED : DELIVERING);
   const error = useFieldError();
 
-  const companies = [...new Set(tenders.map((t) => t.company).filter(Boolean))];
   // Номер киргизилгенге чейин кошулган эски тендерди номерсиз да оңдосо болот.
   const codeNeeded = !tender || Boolean(tender.code) || code !== "";
 
@@ -79,7 +79,7 @@ export function TenderSheet({ tender, tenders, onSave, onClose }) {
           hint={code ? tr("{n} / {all} цифра", { n: code.length, all: CODE_LENGTH }) : ""}
           hintClass={code.length === CODE_LENGTH ? "good" : code.length > CODE_LENGTH ? "bad" : ""}
         />
-        <SuggestField id="t-company" label={tr("Кайсы компания менен")} options={companies} value={company} onChange={setCompany} placeholder={tr("Компаниянын аты")} />
+        <FolderPicker names={folders} value={company} onChange={setCompany} />
         <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={goods} onChange={setGoods} placeholder={tr("Мисалы: кеңсе эмереги")} />
         <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" error={error.of("t-won")} />
         <div className="row-2">
