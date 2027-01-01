@@ -1,7 +1,7 @@
 import React from "react";
-import { CloseIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
+import { CloseIcon, DownloadIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
-import { extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
+import { downloadOf, extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
 
 const problem = (code) => {
   if (code === "big") return tr("Файл өтө чоң, {n} МБдан ашпасын.", { n: MAX_MB });
@@ -29,10 +29,11 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
       <div className="group files">
         {files.map((f) => (
           <div className="file" key={f.id}>
-            <a href={f.url} target="_blank" rel="noopener noreferrer">
+            <a className="file-main" href={f.url} target="_blank" rel="noopener noreferrer">
               <Badge file={f} />
               <span><b>{f.name}</b><small>{sizeText(f.size)}</small></span>
             </a>
+            <a className="file-tool" href={downloadOf(f)} target="_blank" rel="noopener noreferrer" aria-label={tr("«{name}» файлын жүктөп алуу", { name: f.name })}><DownloadIcon /></a>
             {canEdit && <button type="button" aria-label={tr("«{name}» файлын өчүрүү", { name: f.name })} onClick={() => onDelete(f)}><TrashIcon /></button>}
           </div>
         ))}

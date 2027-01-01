@@ -25,6 +25,8 @@ export function toRecord(res, name, size) {
     image
   };
 }
+// Ачпай, түзмөккө сактоочу шилтеме; аты Cloudinary'де сакталган баштапкы ат болот.
+export const downloadOf = (file) => file.url.replace("/upload/", "/upload/fl_attachment/");
 export const thumbOf = (file) => (file.image ? file.url.replace("/upload/", "/upload/c_fill,w_132,h_132,q_auto/") : null);
 
 /** Телефондун файл тандоосун ачат. Браузердин өз баскычы экранда көрүнбөйт. */
