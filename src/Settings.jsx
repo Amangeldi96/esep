@@ -113,7 +113,7 @@ export function PasswordSheet({ onClose }) {
   );
 }
 
-export function ClearSheet({ text, onClear, onClose }) {
+export function ClearSheet({ text, onClear, problem, onClose }) {
   const [pass, setPass] = useState("");
   const [show, setShow] = useState(false);
   const [error, setError] = useState("");
@@ -125,9 +125,9 @@ export function ClearSheet({ text, onClear, onClose }) {
     setBusy(true);
     try {
       await checkPassword(pass);
-      onClear();
+      await onClear();
     } catch (err) {
-      setError(messageOf(err?.code));
+      setError(err?.message?.startsWith("files-") ? problem(err.message) : messageOf(err?.code));
       setBusy(false);
     }
   };

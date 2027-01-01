@@ -4,6 +4,7 @@ import { auth } from "./firebase";
 import { DELIVERED, DELIVERING, fmt, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
+import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
@@ -28,13 +29,33 @@ const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
+const removeProblem = (code) => {
+  if (code === "files-net") return tr("Интернет жок, эч нерсе өчкөн жок.");
+  if (code === "files-setup") return tr("Cloudinary ачкычы Vercel'ге коюла элек, эч нерсе өчкөн жок.");
+  return tr("Файл Cloudinary'ден өчпөй койду. Бир аздан кийин кайра аракет кылыңыз.");
+};
+
+/** onConfirm бүткүчө терезе жабылбайт; ката болсо ушул жерде көрсөтүлөт. */
 function ConfirmSheet({ title, text, action, onConfirm, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const confirm = async () => {
+    setError("");
+    setBusy(true);
+    try {
+      await onConfirm();
+    } catch (e) {
+      setError(removeProblem(e.message));
+      setBusy(false);
+    }
+  };
   return (
-    <Sheet title={title} onClose={onClose}>
+    <Sheet title={title} onClose={() => !busy && onClose()}>
       <p className="confirm-text">{text}</p>
+      {error && <div className="form-error confirm-error" role="alert">{error}</div>}
       <div className="sheet-actions">
-        <button className="btn secondary" type="button" onClick={onClose}>{tr("Жок, калсын")}</button>
-        <button className="btn danger" type="button" onClick={onConfirm}>{action}</button>
+        <button className="btn secondary" type="button" disabled={busy} onClick={onClose}>{tr("Жок, калсын")}</button>
+        <button className="btn danger" type="button" disabled={busy} onClick={confirm}>{busy ? tr("Күтө туруңуз...") : action}</button>
       </div>
     </Sheet>
   );
@@ -204,20 +225,26 @@ export default function App() {
   const askDeleteTender = (t) => open({
     type: "confirm",
     title: tr("Тендерди өчүрөсүзбү?"),
-    text: tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
+    text: t.files?.length
+      ? tr("«{name}»: үлүшү эсептен чыгат, {n} файлы Cloudinary'ден да өчөт. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t), n: t.files.length })
+      : tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
     action: tr("Өчүрүү"),
-    run: () => {
+    run: async () => {
       uploads.dropAll(t.num);
-      update({ tenders: tenders.filter((x) => x.num !== t.num), folders: names });
+      if (t.files?.length) await removeFiles(t.files);
+      update((now) => ({ tenders: now.tenders.filter((x) => x.num !== t.num), folders: names }));
       setOpenId(null);
     }
   });
   const askDeleteFile = (t, file) => open({
     type: "confirm",
     title: tr("Файлды өчүрөсүзбү?"),
-    text: tr("«{name}» бул тендерден алынат. Cloudinary сайтында көчүрмөсү калат, керек болсо аны ошол жерден өчүрөсүз.", { name: file.name }),
+    text: tr("«{name}» тендерден да, Cloudinary'ден да биротоло өчөт.", { name: file.name }),
     action: tr("Өчүрүү"),
-    run: () => changeFiles(t.num, (files) => files.filter((f) => f.id !== file.id))
+    run: async () => {
+      await removeFiles([file]);
+      changeFiles(t.num, (files) => files.filter((f) => f.id !== file.id));
+    }
   });
   const saveFolder = (name) => {
     if (sheet.item) update(renameFolder({ folders, tenders }, sheet.item, name));
@@ -464,12 +491,19 @@ export default function App() {
       {sheet?.type === "clear" && (
         <ClearSheet
           text={tr("{t} тендер жана {d} карыз жазуусу биротоло өчөт. Аккаунтуңуз калат.", { t: tenders.length, d: debts.length })}
-          onClear={() => { update({ tenders: [], debts: [], folders: [] }); closeSheet(); }}
+          onClear={async () => {
+            const files = tenders.flatMap((t) => t.files ?? []);
+            if (files.length) await removeFiles(files);
+            uploads.jobs.forEach((j) => uploads.drop(j.id));
+            update({ tenders: [], debts: [], folders: [] });
+            closeSheet();
+          }}
+          problem={removeProblem}
           onClose={closeSheet}
         />
       )}
       {sheet?.type === "confirm" && (
-        <ConfirmSheet title={sheet.title} text={sheet.text} action={sheet.action} onClose={closeSheet} onConfirm={() => { sheet.run(); closeSheet(); }} />
+        <ConfirmSheet title={sheet.title} text={sheet.text} action={sheet.action} onClose={closeSheet} onConfirm={async () => { await sheet.run(); closeSheet(); }} />
       )}
     </div>
   );

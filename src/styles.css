@@ -425,6 +425,7 @@ h1, h2, p, dl, dd { margin: 0; }
 .options .row + .row { border-top: 1px solid var(--line); }
 .options .row:active:enabled { background: var(--press); }
 .options .acc-chev { transform: rotate(-90deg); }
+.confirm-error { margin: -6px 0 14px; }
 .confirm-text { margin-bottom: 18px; line-height: 1.45; color: var(--quiet); overflow-wrap: anywhere; }
 
 .dock { display: none; }
