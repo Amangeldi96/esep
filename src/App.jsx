@@ -351,10 +351,10 @@ export default function App() {
               <section>
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
                 <div className="group">
-                  {active.slice(0, 3).map(({ t, share30 }) => (
+                  {active.slice(0, 3).map(({ t, share }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
                       <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(statusOf(t))].filter(Boolean).join(", ")}</small></span>
-                      <span className="sum blue">{fmt(share30)}</span>
+                      <span className="sum blue">{fmt(share)}</span>
                     </button>
                   ))}
                   {!active.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
@@ -404,7 +404,7 @@ export default function App() {
                   <h1>{folder || tr("Папкасыз")}</h1>
                   <p>{onlyFailed
                     ? tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })
-                    : visible.length ? tr("{n} тендер, {sum}", { n: visible.length, sum: fmt(visible.reduce((sum, x) => sum + x.share30, 0)) }) : tr("Бош")}</p>
+                    : visible.length ? tr("{n} тендер, {sum}", { n: visible.length, sum: fmt(visible.reduce((sum, x) => sum + x.share, 0)) }) : tr("Бош")}</p>
                 </div>
                 <div className="folder-tools">
                   <button type="button" className="danger" aria-pressed={onlyFailed} aria-label={tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })} onClick={() => setOnlyFailed(!onlyFailed)}>
@@ -419,7 +419,7 @@ export default function App() {
             )}
             {folder !== null && !openTender && (
               <div className="group">
-                {visible.map(({ t, share30 }) => (
+                {visible.map(({ t, share }) => (
                   <div className="tender-row" key={t.num}>
                     <div className="tender-code">
                       <button type="button" className="row-hit code" onClick={() => { setOpenId(`t${t.num}`); window.scrollTo(0, 0); }}>{tenderName(t)}</button>
@@ -432,7 +432,7 @@ export default function App() {
                         {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
                         <small className={isFailed(t) ? "failed" : ""}>{tr(statusOf(t))}</small>
                       </span>
-                      {!isFailed(t) && <span className="sum blue">{fmt(share30)}</span>}
+                      {!isFailed(t) && <span className="sum blue">{fmt(share)}</span>}
                     </div>
                   </div>
                 ))}

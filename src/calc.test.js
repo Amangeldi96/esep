@@ -20,8 +20,8 @@ test("пайыз", () => {
 
 test("тендердин үлүшү", () => {
   const r = calcTender({ won: 1000000, taxRate: 0.5, expense: 800000 });
-  assert.deepEqual(r, { tax: 5000, afterTax: 995000, profit: 195000, share30: 58500, rest70: 136500 });
-  assert.equal(calcTender({ won: 100, taxRate: 0, expense: 500 }).share30, 0);
+  assert.deepEqual(r, { tax: 5000, afterTax: 995000, profit: 195000, share: 58500, rest: 136500 });
+  assert.equal(calcTender({ won: 100, taxRate: 0, expense: 500 }).share, 0);
 });
 
 test("баардык үлүш карызга каршы кошулат, эски «эсептешилди» белгиси таасир этпейт", () => {
@@ -43,4 +43,13 @@ test("ишке ашпаган тендердин үлүшү эсепке кир�
   assert.equal(s.left, 200);
   assert.equal(statusOf({}), "Жеткирилүүдө");
   assert.equal(statusOf({ status: FAILED }), FAILED);
+});
+
+test("үлүштүн пайызы ар бир тендерде өзүнчө", () => {
+  const base = { won: 1000, taxRate: 0, expense: 0 };
+  assert.deepEqual([calcTender(base).share, calcTender(base).rest], [300, 700]);
+  assert.deepEqual([calcTender({ ...base, shareRate: 50 }).share, calcTender({ ...base, shareRate: 50 }).rest], [500, 500]);
+  assert.equal(calcTender({ ...base, shareRate: 0 }).share, 0);
+  assert.equal(calcTender({ ...base, shareRate: 12.5 }).share, 125);
+  assert.equal(summarize([{ num: 1, ...base }, { num: 2, ...base, shareRate: 50 }], []).totalShare, 800);
 });

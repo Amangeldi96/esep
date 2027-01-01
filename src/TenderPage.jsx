@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, STATUSES, statusOf } from "./calc";
+import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, STATUSES, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { Segmented } from "./fields";
 import { Files } from "./Files";
@@ -27,9 +27,11 @@ function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
   );
 }
 
+const percent = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
+
 /** Бир тендердин өзүнчө барагы. item — summarize() тизмесинин бир сабы. */
 export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, uploads, onDeleteFile }) {
-  const { t, tax, afterTax, profit, share30, rest70 } = item;
+  const { t, tax, afterTax, profit, share, rest } = item;
   const [asking, setAsking] = useState(null);
   const failed = isFailed(t);
   const held = GUARANTEES.filter((g) => t[g.id] > 0);
@@ -55,8 +57,8 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
             {!failed && <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>}
             <tr><td>{tr("Чыгым")}</td><td>−{fmt(t.expense)}</td></tr>
             {!failed && <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>}
-            {!failed && <tr className="mine"><td>{tr("Үлүшүңүз (30%)")}</td><td>{fmt(share30)}</td></tr>}
-            {!failed && <tr><td>{tr("Калганы (70%)")}</td><td>{fmt(rest70)}</td></tr>}
+            {!failed && <tr className="mine"><td>{tr("Үлүшүңүз ({n}%)", { n: percent(shareRate(t)) })}</td><td>{fmt(share)}</td></tr>}
+            {!failed && <tr><td>{tr("Калганы ({n}%)", { n: percent(100 - shareRate(t)) })}</td><td>{fmt(rest)}</td></tr>}
           </tbody>
         </table>
       </div>

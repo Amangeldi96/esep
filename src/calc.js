@@ -70,24 +70,28 @@ const safe = (val) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+// Үлүш ар бир тендерде өзүнчө жазылат; мурда кошулгандарында жок, алар 30% болчу.
+export const DEFAULT_SHARE = 30;
+export const shareRate = (t) => (Number.isFinite(t?.shareRate) ? t.shareRate : DEFAULT_SHARE);
+
 export function calcTender(t) {
   const won = safe(t.won);
   const rate = typeof t.taxRate === "number" ? t.taxRate : parsePercent(t.taxRate) || 0;
   const tax = round2(won * (rate / 100));
   const afterTax = round2(won - tax);
   const profit = round2(afterTax - safe(t.expense));
-  const share30 = round2(Math.max(0, profit) * 0.3);
-  const rest70 = round2(Math.max(0, profit) - share30);
-  return { tax, afterTax, profit, share30, rest70 };
+  const share = round2(Math.max(0, profit) * (shareRate(t) / 100));
+  const rest = round2(Math.max(0, profit) - share);
+  return { tax, afterTax, profit, share, rest };
 }
 
 export function summarize(tenders, debts) {
   const list = tendersByDay(tenders).map((t) => {
     const item = { t, ...calcTender(t) };
     // Ишке ашпаган тендерден үлүш жок. Суммалары өзүндө калат: абалы кайтарылса, эсеп да кайтат.
-    return isFailed(t) ? { ...item, share30: 0, rest70: 0 } : item;
+    return isFailed(t) ? { ...item, share: 0, rest: 0 } : item;
   });
-  const sum = (items) => round2(items.reduce((s, x) => s + x.share30, 0));
+  const sum = (items) => round2(items.reduce((s, x) => s + x.share, 0));
   const totalShare = sum(list);
   const debt = round2(debts.reduce((s, d) => s + safe(d.amount), 0));
   return {

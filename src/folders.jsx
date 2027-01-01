@@ -32,7 +32,7 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
     <div className="folders">
       {tiles.map((name, i) => {
         const inside = list.filter((x) => inFolder(x.t, name) && !isFailed(x.t));
-        const share = inside.reduce((s, x) => s + x.share30, 0);
+        const share = inside.reduce((s, x) => s + x.share, 0);
         const [back, front] = name ? COLORS[i % COLORS.length] : LOOSE;
         return (
           <button type="button" key={name || "-"} className="folder" style={{ "--back": back, "--front": front }} onClick={() => onOpen(name)}>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { GUARANTEES, parseMoney, parsePercent, STATUSES, statusOf } from "./calc";
+import { GUARANTEES, parseMoney, parsePercent, shareRate, STATUSES, statusOf } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, tenderDay, todayIso } from "./dates";
 import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
@@ -29,6 +29,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   const [won, setWon] = useState(editable(tender?.won));
   const [expense, setExpense] = useState(editable(tender?.expense));
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
+  const [share, setShare] = useState(String(shareRate(tender)).replace(".", ","));
   const [held, setHeld] = useState(() => Object.fromEntries(GUARANTEES.map((g) => [g.id, { on: tender?.[g.id] > 0, sum: editable(tender?.[g.id]) }])));
   const [status, setStatus] = useState(statusOf(tender));
   const error = useFieldError();
@@ -59,6 +60,8 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
     if (!(wonSum > 0)) return error.fail("t-won", tr("Уткан сумманы жазыңыз."));
     if (Number.isNaN(expenseSum)) return error.fail("t-exp", tr("Чыгымды текшериңиз."));
     if (!(taxRate >= 0 && taxRate <= 100)) return error.fail("t-tax", tr("Салык 0дөн 100гө чейин болушу керек."));
+    const ownShare = parsePercent(share);
+    if (!(ownShare >= 0 && ownShare <= 100)) return error.fail("t-share", tr("Үлүш 0дөн 100гө чейин болушу керек."));
     const sums = {};
     for (const g of GUARANTEES) {
       sums[g.id] = held[g.id].on ? parseMoney(held[g.id].sum) : 0;
@@ -74,6 +77,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
       goods: goods.trim(),
       day,
       taxRate,
+      shareRate: ownShare,
       won: wonSum,
       expense: expenseSum,
       status
@@ -99,9 +103,10 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
         <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={goods} onChange={setGoods} placeholder={tr("Мисалы: кеңсе эмереги")} />
         <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
         <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" error={error.of("t-won")} />
+        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
         <div className="row-2">
-          <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
           <Field id="t-tax" label={tr("Салык, %")} inputMode="decimal" value={tax} onChange={setTax} error={error.of("t-tax")} />
+          <Field id="t-share" label={tr("Үлүшүңүз, %")} inputMode="decimal" value={share} onChange={setShare} error={error.of("t-share")} />
         </div>
         {GUARANTEES.map((g) => (
           <MoneyCheck
