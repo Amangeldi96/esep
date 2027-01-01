@@ -15,7 +15,7 @@ export const toneOf = (t) => ({ [DELIVERED]: "done", [FAILED]: "failed" })[statu
 export const TONES = [
   { tone: "done", label: "Бүткөндөр" },
   { tone: "going", label: "Жеткирилүүдө" },
-  { tone: "failed", label: "Болбой калгандар" }
+  { tone: "failed", label: "Утулгандар" }
 ];
 export const isFailed = (t) => statusOf(t) === FAILED;
 

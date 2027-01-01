@@ -31,7 +31,9 @@ button { border: 0; background: none; padding: 0; cursor: pointer; }
 button, input { -webkit-appearance: none; appearance: none; border-radius: 0; }
 input::-ms-reveal, input::-ms-clear { display: none; }
 input::-webkit-contacts-auto-fill-button, input::-webkit-credentials-auto-fill-button { visibility: hidden; position: absolute; right: 0; }
-button, h1, h2, label, .dock, .top { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Текст белгиленбейт жана көчүрүлбөйт; номердин көчүрүү баскычы менен жазуу талаалары гана иштейт */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
 button:disabled { opacity: 0.45; cursor: default; }
 h1, h2, p, dl, dd { margin: 0; }
 :focus-visible { outline: 2.5px solid var(--blue); outline-offset: 2px; }
