@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { fmt, isFailed } from "./calc";
-import { Field, useFieldError } from "./fields";
-import { inFolder, sameName } from "./folderList";
+import { Field, Switch, useFieldError } from "./fields";
+import { inFolder, isSeparate, sameName } from "./folderList";
 import { PlusIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
@@ -25,7 +25,7 @@ const COLORS = [
 const LOOSE = ["#55535f", "#74717f"];
 
 /** Папкалар, эки катар карточка. list — calc.list, name "" — папкасыз тендерлер. */
-export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
+export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   const loose = list.some((x) => inFolder(x.t, ""));
   const tiles = [...names, ...(loose ? [""] : [])];
   return (
@@ -40,6 +40,7 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
             <span>
               <b>{name || tr("Папкасыз")}</b>
               <small>{inside.length ? fmt(share) : tr("Бош")}</small>
+              {isSeparate(separate, name) && <small className="apart">{tr("Өзүнчө эсеп")}</small>}
             </span>
           </button>
         );
@@ -55,20 +56,25 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
 }
 
 /** Папка түзүү же атын өзгөртүү. */
-export function FolderSheet({ name: old, names, onSave, onDelete, onClose }) {
+export function FolderSheet({ name: old, names, separate, onSave, onDelete, onClose }) {
   const [name, setName] = useState(old ?? "");
+  const [apart, setApart] = useState(isSeparate(separate, old));
   const error = useFieldError();
   const submit = (e) => {
     e.preventDefault();
     const next = name.trim();
     if (!next) return error.fail("f-name", tr("Компаниянын атын жазыңыз."));
     if (!sameName(next, old) && names.some((n) => sameName(n, next))) return error.fail("f-name", tr("Мындай папка мурунтан эле бар."));
-    onSave(next);
+    onSave(next, apart);
   };
   return (
     <Sheet title={old ? tr("Папканы өзгөртүү") : tr("Папка кошуу")} onClose={onClose}>
       <form onSubmit={submit} onInput={error.clear} className="form" noValidate>
         <Field id="f-name" label={tr("Компаниянын аты")} value={name} onChange={(v) => setName(v.slice(0, MAX_NAME))} placeholder={tr("Мисалы: ОсОО Ала-Тоо")} error={error.of("f-name")} />
+        <div className="apart-box">
+          <Switch label={tr("Пайдасын өзүнчө эсептөө")} checked={apart} onChange={setApart} />
+          <small>{apart ? tr("Бул папканын пайдасы жалпы үлүшкө кошулбайт, папканын ичинде өзүнчө көрүнөт.") : tr("Бул папканын үлүшү жалпы эсепке кошулат.")}</small>
+        </div>
         <div className="sheet-actions">
           <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
           <button className="btn primary" type="submit">{old ? tr("Сактоо") : tr("Түзүү")}</button>

@@ -1,4 +1,5 @@
 import { tendersByDay } from "./dates.js";
+import { isSeparate } from "./folderList.js";
 
 // Акча эсептери жана сандарды окуу. Бул жерде React да, Firebase да жок.
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
@@ -85,18 +86,21 @@ export function calcTender(t) {
   return { tax, afterTax, profit, share, rest };
 }
 
-export function summarize(tenders, debts) {
+/** separate — пайдасы өзүнчө эсептелген папкалар: алардын үлүшү жалпы эсепке жана карызга кошулбайт. */
+export function summarize(tenders, debts, separate = []) {
   const list = tendersByDay(tenders).map((t) => {
     const item = { t, ...calcTender(t) };
     // Ишке ашпаган тендерден үлүш жок. Суммалары өзүндө калат: абалы кайтарылса, эсеп да кайтат.
     return isFailed(t) ? { ...item, share: 0, rest: 0 } : item;
   });
   const sum = (items) => round2(items.reduce((s, x) => s + x.share, 0));
-  const totalShare = sum(list);
+  const apart = list.filter((x) => isSeparate(separate, x.t.company));
+  const totalShare = sum(list.filter((x) => !apart.includes(x)));
   const debt = round2(debts.reduce((s, d) => s + safe(d.amount), 0));
   return {
     list,
     totalShare,
+    apartShare: sum(apart),
     debt,
     remainingDebt: round2(Math.max(0, debt - totalShare)),
     cleared: totalShare >= debt,

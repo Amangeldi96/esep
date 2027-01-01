@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { fmt, parseMoney } from "./calc";
 import { GlassToggle, Glide } from "./Glide";
-import { CheckIcon } from "./icons";
+import { CheckIcon, Chevron } from "./icons";
 import { tr } from "./i18n";
 
 // Бардык талаалар ушул жерден: браузердин өз тизмеси, белгиси жана билдирүүсү колдонулбайт.
@@ -48,6 +48,21 @@ export function MoneyField(props) {
     ? ""
     : Number.isNaN(parsed) ? tr("Сумманы цифра менен жазыңыз, мисалы 1350000") : fmt(parsed);
   return <Field inputMode="decimal" {...props} hint={hint} hintClass={Number.isNaN(parsed) ? "bad" : ""} />;
+}
+
+/** Жыйылма сап: азыркы абалы көрүнүп турат, басканда айнек тандагыч ачылат. */
+export function StatusFold({ label, value, options, bad, onChange }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`fold ${open ? "open" : ""}`}>
+      <button type="button" className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <span>{label}</span>
+        <b className={value === bad ? "bad" : ""}>{options.find((o) => o.id === value)?.label}</b>
+        <Chevron />
+      </button>
+      {open && <div className="fold-body"><Glide label={label} value={value} options={options} onChange={onChange} /></div>}
+    </div>
+  );
 }
 
 export function Segmented({ label, value, options, onChange }) {

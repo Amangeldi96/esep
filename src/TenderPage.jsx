@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, STATUSES, statusOf } from "./calc";
+import { FAILED, fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, STATUSES, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
-import { Segmented } from "./fields";
+import { StatusFold } from "./fields";
 import { Files } from "./Files";
 import { BackIcon, CheckIcon, Chevron, NoIcon } from "./icons";
 import { dayText, tenderDay } from "./dates";
@@ -95,8 +95,9 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
 
       {canEdit ? (
         <>
-          <div className="group panel">
-            <Segmented
+          <div className="group">
+            <StatusFold
+              bad={FAILED}
               label={tr("Абалы")}
               value={statusOf(t)}
               onChange={(status) => onPatch({ status })}

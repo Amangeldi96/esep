@@ -53,3 +53,12 @@ test("үлүштүн пайызы ар бир тендерде өзүнчө", ()
   assert.equal(calcTender({ ...base, shareRate: 12.5 }).share, 125);
   assert.equal(summarize([{ num: 1, ...base }, { num: 2, ...base, shareRate: 50 }], []).totalShare, 800);
 });
+
+test("өзүнчө папканын үлүшү жалпы эсепке кошулбайт", () => {
+  const base = { won: 1000, taxRate: 0, expense: 0 };
+  const s = summarize([{ num: 1, company: "А", ...base }, { num: 2, company: "Б", ...base }, { num: 3, ...base }], [{ amount: 100 }], ["б"]);
+  assert.equal(s.totalShare, 600);
+  assert.equal(s.apartShare, 300);
+  assert.equal(s.left, 500);
+  assert.equal(s.list.length, 3);
+});

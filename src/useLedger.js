@@ -2,14 +2,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
-const EMPTY = { tenders: [], debts: [], folders: [] };
+const EMPTY = { tenders: [], debts: [], folders: [], separate: [] };
 const SLOW_MS = 8000;
 const keyOf = (uid) => `esep_user_${uid}`;
 const hasLedger = (d) => Array.isArray(d?.tenders) || Array.isArray(d?.debts);
 const pick = (d) => ({
   tenders: Array.isArray(d?.tenders) ? d.tenders : [],
   debts: Array.isArray(d?.debts) ? d.debts : [],
-  folders: Array.isArray(d?.folders) ? d.folders : []
+  folders: Array.isArray(d?.folders) ? d.folders : [],
+  separate: Array.isArray(d?.separate) ? d.separate : [] // пайдасы өзүнчө эсептелген папкалар
 });
 
 const readLocal = (uid) => {

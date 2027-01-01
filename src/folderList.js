@@ -14,17 +14,23 @@ export function folderNames(folders, tenders) {
 
 export const inFolder = (tender, name) => sameName(tender.company, name);
 
-export function renameFolder({ folders, tenders }, from, to) {
+/** Пайдасы жалпы эсепке кошулбай, өзүнчө эсептелген папкабы. */
+export const isSeparate = (separate, name) => Boolean(name) && separate.some((n) => sameName(n, name));
+export const setSeparate = (separate, name, on) => [...separate.filter((n) => !sameName(n, name)), ...(on ? [name] : [])];
+
+export function renameFolder({ folders, tenders, separate = [] }, from, to) {
   return {
     folders: folderNames(folders, tenders).map((n) => (sameName(n, from) ? to : n)),
-    tenders: tenders.map((t) => (inFolder(t, from) ? { ...t, company: to } : t))
+    tenders: tenders.map((t) => (inFolder(t, from) ? { ...t, company: to } : t)),
+    separate: separate.map((n) => (sameName(n, from) ? to : n))
   };
 }
 
 /** Папка өчөт, ичиндеги тендерлер калат — папкасыз болуп. */
-export function removeFolder({ folders, tenders }, name) {
+export function removeFolder({ folders, tenders, separate = [] }, name) {
   return {
     folders: folderNames(folders, tenders).filter((n) => !sameName(n, name)),
-    tenders: tenders.map((t) => (inFolder(t, name) ? { ...t, company: "" } : t))
+    tenders: tenders.map((t) => (inFolder(t, name) ? { ...t, company: "" } : t)),
+    separate: setSeparate(separate, name, false)
   };
 }

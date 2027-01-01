@@ -12,7 +12,7 @@ import { TenderPage } from "./TenderPage";
 import { CopyButton } from "./CopyButton";
 import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
-import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
+import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
 import { FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
@@ -27,6 +27,8 @@ const NAV_ITEMS = [
 ];
 
 const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
+const sumOf = (items, key) => items.reduce((sum, x) => sum + x[key], 0);
+
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
@@ -140,6 +142,7 @@ function Balance({ calc }) {
           <span className="bar"><i className="owed" style={{ width: `${(calc.debt / top) * 100}%` }} /></span>
         </div>
       </dl>
+      {calc.apartShare > 0 && <p className="apart-line"><span>{tr("Өзүнчө папкалардын үлүшү")}</span><b>{fmt(calc.apartShare)}</b></p>}
     </section>
   );
 }
@@ -159,12 +162,12 @@ export default function App() {
   const [stale, setStale] = useState(false); // акыркы тартып жаңыртуу ишке ашпай калды
 
   const ledger = useLedger(user?.uid);
-  const { tenders, debts, folders, update, canEdit } = ledger;
+  const { tenders, debts, folders, separate, update, canEdit } = ledger;
   const changeFiles = (num, change) => update((now) => ({
     tenders: now.tenders.map((t) => (t.num === num ? { ...t, files: change(t.files ?? []) } : t))
   }));
   const uploads = useUploads(user?.uid, (num, file) => changeFiles(num, (files) => [...files, file]));
-  const calc = useMemo(() => summarize(tenders, debts), [tenders, debts]);
+  const calc = useMemo(() => summarize(tenders, debts, separate), [tenders, debts, separate]);
 
   const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
 
@@ -254,9 +257,9 @@ export default function App() {
       changeFiles(t.num, (files) => files.filter((f) => f.id !== file.id));
     }
   });
-  const saveFolder = (name) => {
-    if (sheet.item) update(renameFolder({ folders, tenders }, sheet.item, name));
-    else update({ folders: [...names, name] });
+  const saveFolder = (name, apart) => {
+    const next = sheet.item ? renameFolder({ folders, tenders, separate }, sheet.item, name) : { folders: [...names, name], separate };
+    update({ ...next, separate: setSeparate(next.separate, name, apart) });
     openFolder(name);
     closeSheet();
   };
@@ -270,7 +273,7 @@ export default function App() {
         : tr("«{name}» папкасы бош, ал өчөт.", { name }),
       action: tr("Өчүрүү"),
       run: () => {
-        update(removeFolder({ folders, tenders }, name));
+        update(removeFolder({ folders, tenders, separate }, name));
         setFolder(null);
       }
     });
@@ -395,7 +398,7 @@ export default function App() {
                   <h1>{tr("Тендерлер")}</h1>
                   <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: active.length, sum: fmt(calc.totalShare) })}</p>
                 </div>
-                <FolderGrid names={names} list={calc.list} canAdd={canEdit} onAdd={() => open({ type: "folder" })} onOpen={openFolder} />
+                <FolderGrid names={names} separate={separate} list={calc.list} canAdd={canEdit} onAdd={() => open({ type: "folder" })} onOpen={openFolder} />
               </>
             ) : (
               <div className="folder-head">
@@ -415,6 +418,18 @@ export default function App() {
                     <button type="button" aria-label={tr("Папканы өзгөртүү")} onClick={() => open({ type: "folder", item: folder })}><PencilIcon /></button>
                   )}
                 </div>
+              </div>
+            )}
+            {folder && !openTender && !onlyFailed && isSeparate(separate, folder) && visible.length > 0 && (
+              <div className="group">
+                <table className="tbl">
+                  <tbody>
+                    <tr><td>{tr("Папканын пайдасы")}</td><td>{fmt(sumOf(visible, "profit"))}</td></tr>
+                    <tr className="mine"><td>{tr("Үлүшүңүз")}</td><td>{fmt(sumOf(visible, "share"))}</td></tr>
+                    <tr><td>{tr("Калганы")}</td><td>{fmt(sumOf(visible, "rest"))}</td></tr>
+                  </tbody>
+                </table>
+                <p className="apart-note">{tr("Өзүнчө эсеп: жалпы үлүшкө кошулбайт.")}</p>
               </div>
             )}
             {folder !== null && !openTender && (
@@ -489,6 +504,7 @@ export default function App() {
                 <tbody>
                   <tr><td>{tr("Тендерлер")}</td><td>{active.length}</td></tr>
                   <tr><td>{tr("Жалпы үлүш")}</td><td>{fmt(calc.totalShare)}</td></tr>
+                  {calc.apartShare > 0 && <tr><td>{tr("Өзүнчө папкалардын үлүшү")}</td><td>{fmt(calc.apartShare)}</td></tr>}
                   <tr><td>{tr("Карыз")}</td><td>{fmt(calc.debt)}</td></tr>
                   <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? tr("Жетпей жатат") : tr("Таза калдык")}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
                 </tbody>
@@ -501,7 +517,7 @@ export default function App() {
       <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} folders={names} folder={folder} onSave={saveTender} onClose={closeSheet} />}
-      {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} onSave={saveFolder} onDelete={() => askDeleteFolder(sheet.item)} onClose={closeSheet} />}
+      {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} separate={separate} onSave={saveFolder} onDelete={() => askDeleteFolder(sheet.item)} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}
       {sheet?.type === "settings" && (
         <SettingsSheet
@@ -520,7 +536,7 @@ export default function App() {
             const files = tenders.flatMap((t) => t.files ?? []);
             if (files.length) await removeFiles(files);
             uploads.jobs.forEach((j) => uploads.drop(j.id));
-            update({ tenders: [], debts: [], folders: [] });
+            update({ tenders: [], debts: [], folders: [], separate: [] });
             closeSheet();
           }}
           problem={removeProblem}
