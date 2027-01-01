@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { DELIVERED, fmt, isFailed, statusOf, sumOf, summarize } from "./calc";
+import { fmt, isFailed, statusOf, sumOf, summarize, toneOf } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
@@ -358,14 +358,14 @@ export default function App() {
             <div className="two-col">
               <section>
                 <ListHead title={tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
-                <div className="group recent">
+                <div className={active.length ? "toned recent" : "group"}>
                   {active.slice(0, 3).map(({ t, share }) => (
-                    <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
+                    <button className={`row tone ${toneOf(t)}`} type="button" key={t.num} onClick={() => showTender(t)}>
                       <FolderMark names={names} name={t.company} />
                       <span className="recent-text">
                         <b className="code">{tenderName(t)}</b>
                         {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
-                        <small className={statusOf(t) === DELIVERED ? "done" : "going"}>{[tr(statusOf(t)), shortDay(t)].filter(Boolean).join(", ")}</small>
+                        <small className="state-text">{[tr(statusOf(t)), shortDay(t)].filter(Boolean).join(", ")}</small>
                       </span>
                       <span className="sum blue">{fmt(share)}</span>
                     </button>
@@ -447,9 +447,9 @@ export default function App() {
               </div>
             )}
             {folder !== null && !openTender && (
-              <div className="group">
+              <div className={visible.length ? "toned" : "group"}>
                 {visible.map(({ t, share }) => (
-                  <div className="tender-row" key={t.num}>
+                  <div className={`tender-row tone ${toneOf(t)}`} key={t.num}>
                     <div className="tender-code">
                       <button type="button" className="row-hit code" onClick={() => { setOpenId(`t${t.num}`); window.scrollTo(0, 0); }}>{tenderName(t)}</button>
                       {t.code && <CopyButton text={t.code} />}
@@ -459,7 +459,7 @@ export default function App() {
                       <span>
                         {t.goods && <small>{t.goods}</small>}
                         {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
-                        <small className={isFailed(t) ? "failed" : ""}>{tr(statusOf(t))}</small>
+                        <small className="state-text">{tr(statusOf(t))}</small>
                       </span>
                       {!isFailed(t) && <span className="sum blue">{fmt(share)}</span>}
                     </div>
