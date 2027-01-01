@@ -4,6 +4,12 @@ const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 export const DELIVERED = "Жеткирилди";
 export const DELIVERING = "Жеткирилүүдө";
 
+// Тендер боюнча кармалып турган күрөө суммалары. 0 — жок дегенди билдирет.
+export const GUARANTEES = [
+  { id: "gopp", label: "ГОПП" },
+  { id: "goik", label: "ГОИК" }
+];
+
 export const fmt = (n) =>
   `${Number(n || 0).toLocaleString("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} сом`;
 

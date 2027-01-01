@@ -6,6 +6,7 @@ import { useLedger } from "./useLedger";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { TenderPage } from "./TenderPage";
 import { CopyButton } from "./CopyButton";
 import { byDay, dayText, debtDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
@@ -152,6 +153,7 @@ export default function App() {
   const goTo = (id) => {
     setTab(id);
     setFolder(null);
+    setOpenId(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
   };
@@ -197,7 +199,10 @@ export default function App() {
     title: tr("Тендерди өчүрөсүзбү?"),
     text: tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
     action: tr("Өчүрүү"),
-    run: () => update({ tenders: tenders.filter((x) => x.num !== t.num), folders: names })
+    run: () => {
+      update({ tenders: tenders.filter((x) => x.num !== t.num), folders: names });
+      setOpenId(null);
+    }
   });
   const saveFolder = (name) => {
     if (sheet.item) update(renameFolder({ folders, tenders }, sheet.item, name));
@@ -240,6 +245,7 @@ export default function App() {
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
   const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
+  const openTender = shown.find((x) => `t${x.t.num}` === openId);
   const loading = ledger.load === "loading";
 
   return (
@@ -310,7 +316,16 @@ export default function App() {
 
         {!loading && tab === "tenders" && (
           <>
-            {folder === null ? (
+            {openTender ? (
+              <TenderPage
+                item={openTender}
+                canEdit={canEdit}
+                onBack={() => openFolder(folder)}
+                onPatch={(patch) => patchTender(openTender.t.num, patch)}
+                onEdit={() => open({ type: "tender", item: openTender.t })}
+                onDelete={() => askDeleteTender(openTender.t)}
+              />
+            ) : folder === null ? (
               <>
                 <div className="page-head">
                   <h1>{tr("Тендерлер")}</h1>
@@ -333,60 +348,27 @@ export default function App() {
                 )}
               </div>
             )}
-            {folder !== null && <div className="group">
-              {shown.map(({ t, tax, afterTax, profit, share30, rest70 }) => {
-                const isOpen = openId === `t${t.num}`;
-                const delivered = t.status === DELIVERED;
-                return (
-                  <section key={t.num} className={`acc-item ${isOpen ? "open" : ""}`}>
-                    <div className="tender-row">
-                      <div className="tender-code">
-                        <button type="button" className="row-hit code" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : `t${t.num}`)}>{tenderName(t)}</button>
-                        {t.code && <CopyButton text={t.code} />}
-                        <Chevron />
-                      </div>
-                      <div className="tender-info">
-                        <span>
-                          {t.goods && <small>{t.goods}</small>}
-                          <small>{tr(delivered ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
-                        </span>
-                        <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
-                      </div>
+            {folder !== null && !openTender && (
+              <div className="group">
+                {shown.map(({ t, share30 }) => (
+                  <div className="tender-row" key={t.num}>
+                    <div className="tender-code">
+                      <button type="button" className="row-hit code" onClick={() => showTender(t)}>{tenderName(t)}</button>
+                      {t.code && <CopyButton text={t.code} />}
+                      <Chevron />
                     </div>
-                    {isOpen && (
-                      <div className="acc-body">
-                        <table className="tbl">
-                          <tbody>
-                            {t.goods && <tr className="about"><td>{tr("Товар")}</td><td>{t.goods}</td></tr>}
-                            <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
-                            <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
-                            <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>
-                            <tr><td>{tr("Чыгым")}</td><td>−{fmt(t.expense)}</td></tr>
-                            <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>
-                            <tr className="mine"><td>{tr("Үлүшүңүз (30%)")}</td><td>{fmt(share30)}</td></tr>
-                            <tr><td>{tr("Калганы (70%)")}</td><td>{fmt(rest70)}</td></tr>
-                          </tbody>
-                        </table>
-                        {canEdit && (
-                          <div className="acc-actions">
-                            <button className="btn secondary" type="button" onClick={() => patchTender(t.num, { status: delivered ? DELIVERING : DELIVERED })}>
-                              {delivered ? tr("Жеткириле элек") : tr("Жеткирилди")}
-                            </button>
-                            <button className="btn secondary" type="button" onClick={() => patchTender(t.num, { closedInCash: !t.closedInCash })}>
-                              {t.closedInCash ? tr("Үлүштү кайра ачуу") : tr("Үлүш эсептешилди")}
-                            </button>
-                            <button className="btn secondary" type="button" onClick={() => open({ type: "tender", item: t })}>{tr("Өзгөртүү")}</button>
-                            <button className="btn danger" type="button" onClick={() => askDeleteTender(t)}>{tr("Өчүрүү")}</button>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </section>
-                );
-              })}
-              {!shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
-            </div>}
-            {shown.some((x) => x.t.closedInCash) && <p className="foot-note">{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</p>}
+                    <div className="tender-info">
+                      <span>
+                        {t.goods && <small>{t.goods}</small>}
+                        <small>{tr(t.status === DELIVERED ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
+                      </span>
+                      <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
+                    </div>
+                  </div>
+                ))}
+                {!shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
+              </div>
+            )}
           </>
         )}
 

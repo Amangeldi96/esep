@@ -148,6 +148,14 @@ h1, h2, p, dl, dd { margin: 0; }
 .folder-head .round { flex: none; align-self: flex-start; }
 .folder-head .page-head { flex: 1; min-width: 0; }
 .folder-head h1 { font-size: 24px; }
+.tender-title { display: flex; flex-wrap: wrap; align-items: center; }
+.tender-row .acc-chev { transform: rotate(-90deg); }
+.group-note { margin: 8px 16px 0; font-size: 13px; line-height: 1.4; color: var(--quiet); }
+.group.panel { padding: 16px; display: grid; gap: 12px; }
+.group.panel > * + * { border-top: 0; }
+.group.panel > small { margin-top: -10px; font-size: 13px; color: var(--quiet); }
+.page-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.page-actions .btn { min-height: 50px; font-size: 16px; }
 .folder-tools { flex: none; align-self: flex-start; display: flex; margin-right: -8px; }
 .folder-tools button { width: 44px; height: 48px; display: grid; place-items: center; color: var(--blue); }
 .folder-tools .danger { color: var(--red); }
@@ -335,6 +343,14 @@ h1, h2, p, dl, dd { margin: 0; }
 .segmented button { min-height: 44px; border-radius: 999px; font-size: 16px; font-weight: 600; }
 .segmented [aria-pressed="true"] { background: var(--paper); color: var(--blue); box-shadow: 0 0 0 0.5px rgba(13, 13, 15, 0.16), 0 3px 9px rgba(30, 28, 50, 0.1); }
 
+
+.money-check { display: grid; gap: 10px; }
+.money-check > button { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--ground); font-size: 16px; font-weight: 600; text-align: left; }
+.money-check i { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 2px solid #a5a2b0; background: var(--paper); display: grid; place-items: center; transition: background 0.15s, border-color 0.15s; }
+.money-check i svg { width: 18px; height: 18px; color: #fff; stroke-width: 3.2; transform: scale(0); transition: transform 0.25s var(--ease); }
+.money-check [aria-checked="true"] { background: var(--blue-soft); color: #2444ae; }
+.money-check [aria-checked="true"] i { background: var(--blue); border-color: var(--blue); }
+.money-check [aria-checked="true"] i svg { transform: none; }
 
 .date-line { display: flex; flex-wrap: wrap; gap: 8px; }
 .date-open { flex: 1 0 100%; min-height: 48px; padding: 0 14px; border-radius: 14px; border: 1.5px solid transparent; background: var(--ground); display: flex; align-items: center; gap: 10px; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { DELIVERED, DELIVERING, parseMoney, parsePercent } from "./calc";
+import { DELIVERED, DELIVERING, GUARANTEES, parseMoney, parsePercent } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, todayIso } from "./dates";
-import { Field, MoneyField, Segmented, useFieldError } from "./fields";
+import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
 import { FolderPicker } from "./folders";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
@@ -28,11 +28,19 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   const [won, setWon] = useState(editable(tender?.won));
   const [expense, setExpense] = useState(editable(tender?.expense));
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
+  const [held, setHeld] = useState(() => Object.fromEntries(GUARANTEES.map((g) => [g.id, { on: tender?.[g.id] > 0, sum: editable(tender?.[g.id]) }])));
   const [status, setStatus] = useState(tender?.status === DELIVERED ? DELIVERED : DELIVERING);
   const error = useFieldError();
 
   // Номер киргизилгенге чейин кошулган эски тендерди номерсиз да оңдосо болот.
   const codeNeeded = !tender || Boolean(tender.code) || code !== "";
+
+  const setOne = (id, patch) => setHeld((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
+  const toggle = (id, on) => {
+    setOne(id, { on });
+    error.clear();
+    if (on) setTimeout(() => document.getElementById(`t-${id}`)?.focus(), 0);
+  };
 
   const submit = (e) => {
     e.preventDefault();
@@ -50,8 +58,14 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
     if (!(wonSum > 0)) return error.fail("t-won", tr("Уткан сумманы жазыңыз."));
     if (Number.isNaN(expenseSum)) return error.fail("t-exp", tr("Чыгымды текшериңиз."));
     if (!(taxRate >= 0 && taxRate <= 100)) return error.fail("t-tax", tr("Салык 0дөн 100гө чейин болушу керек."));
+    const sums = {};
+    for (const g of GUARANTEES) {
+      sums[g.id] = held[g.id].on ? parseMoney(held[g.id].sum) : 0;
+      if (held[g.id].on && !(sums[g.id] > 0)) return error.fail(`t-${g.id}`, tr("{name} суммасын жазыңыз же белгисин алып салыңыз.", { name: g.label }));
+    }
     onSave({
       ...tender,
+      ...sums,
       num: tender?.num ?? Math.max(0, ...tenders.map((t) => t.num)) + 1,
       code,
       company: company.trim(),
@@ -86,6 +100,18 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
           <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
           <Field id="t-tax" label={tr("Салык, %")} inputMode="decimal" value={tax} onChange={setTax} error={error.of("t-tax")} />
         </div>
+        {GUARANTEES.map((g) => (
+          <MoneyCheck
+            key={g.id}
+            id={`t-${g.id}`}
+            label={g.label}
+            on={held[g.id].on}
+            onToggle={(on) => toggle(g.id, on)}
+            value={held[g.id].sum}
+            onChange={(sum) => setOne(g.id, { sum })}
+            error={error.of(`t-${g.id}`)}
+          />
+        ))}
         <Segmented
           label={tr("Абалы")}
           value={status}

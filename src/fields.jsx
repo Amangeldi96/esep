@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { fmt, parseMoney } from "./calc";
+import { CheckIcon } from "./icons";
 import { tr } from "./i18n";
 
 // Бардык талаалар ушул жерден: браузердин өз тизмеси, белгиси жана билдирүүсү колдонулбайт.
@@ -67,5 +68,18 @@ export function Switch({ label, checked, onChange }) {
       <span>{label}</span>
       <i aria-hidden="true" />
     </button>
+  );
+}
+
+/** Белги койгондо астынан суммасын жаза турган талаа ачылат. */
+export function MoneyCheck({ id, label, on, onToggle, value, onChange, error }) {
+  return (
+    <div className="money-check">
+      <button type="button" role="checkbox" aria-checked={on} onClick={() => onToggle(!on)}>
+        <i aria-hidden="true"><CheckIcon /></i>
+        <span>{label}</span>
+      </button>
+      {on && <MoneyField id={id} label={tr("{name} суммасы", { name: label })} value={value} onChange={onChange} placeholder="50 000" error={error} />}
+    </div>
   );
 }
