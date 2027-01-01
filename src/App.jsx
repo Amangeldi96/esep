@@ -14,7 +14,7 @@ import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
-import { ApartFolders, FolderGrid, FolderSheet } from "./folders";
+import { ApartProfit, FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
@@ -345,7 +345,7 @@ export default function App() {
         {!loading && tab === "overview" && (
           <>
             <Balance calc={calc} />
-            <ApartFolders names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
+            <ApartProfit names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
             <div className="two-col">
               <section>
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>

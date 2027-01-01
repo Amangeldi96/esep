@@ -122,16 +122,12 @@ h1, h2, p, dl, dd { margin: 0; }
 .hero .owed dt::before { background: var(--ink); }
 .hero dd { margin-top: 2px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Башкы беттеги өзүнчө эсептелген папкалар */
-.apart-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+/* Башкы беттеги өзүнчө эсептелген пайда */
 .apart-card { padding: 14px 16px 16px; border-radius: 22px; background: var(--paper); text-align: left; transition: transform 0.25s var(--ease); }
 .apart-card:active { transform: scale(0.98); }
 .apart-name { display: flex; align-items: center; gap: 10px; }
-.apart-name > svg:first-child { flex: none; width: 34px; }
-.apart-name b { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+.apart-name b { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 .apart-name .acc-chev { transform: rotate(-90deg); }
-.apart-card .back { fill: var(--back); }
-.apart-card .front { fill: var(--front); }
 .apart-sums { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 20px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .apart-sums > span { display: grid; gap: 1px; }
 .apart-sums small { font-size: 13px; color: var(--quiet); }

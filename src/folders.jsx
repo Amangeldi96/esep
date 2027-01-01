@@ -55,29 +55,19 @@ export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   );
 }
 
-/** Башкы бетте: пайдасы өзүнчө эсептелген ар бир папка. list — ишке ашпаганы жок тизме. */
-export function ApartFolders({ names, separate, list, onOpen }) {
-  const shown = names.map((name, i) => ({ name, i })).filter((x) => isSeparate(separate, x.name));
-  if (!shown.length) return null;
+/** Башкы бетте: өзүнчө эсептелген папкалардын жалпы пайдасы, аттары жазылбайт. list — ишке ашпаганы жок тизме. */
+export function ApartProfit({ names, separate, list, onOpen }) {
+  const folders = names.filter((name) => isSeparate(separate, name));
+  if (!folders.length) return null;
+  const inside = list.filter((x) => isSeparate(separate, x.t.company));
   return (
-    <section>
-      <h2 className="group-title">{tr("Өзүнчө эсептелген пайда")}</h2>
-      <div className="apart-list">
-        {shown.map(({ name, i }) => {
-          const inside = list.filter((x) => inFolder(x.t, name));
-          const [back, front] = COLORS[i % COLORS.length];
-          return (
-            <button type="button" key={name} className="apart-card" style={{ "--back": back, "--front": front }} onClick={() => onOpen(name)}>
-              <span className="apart-name"><FolderArt full={inside.length > 0} /><b>{name}</b><Chevron /></span>
-              <span className="apart-sums">
-                <span><small>{tr("Папканын пайдасы")}</small><b>{fmt(sumOf(inside, "profit"))}</b></span>
-                <span><small>{tr("Үлүшүңүз")}</small><b className="mine">{fmt(sumOf(inside, "share"))}</b></span>
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <button type="button" className="apart-card" onClick={() => onOpen(folders.length === 1 ? folders[0] : null)}>
+      <span className="apart-name"><b>{tr("Өзүнчө эсептелген пайда")}</b><Chevron /></span>
+      <span className="apart-sums">
+        <span><small>{tr("Пайда")}</small><b>{fmt(sumOf(inside, "profit"))}</b></span>
+        <span><small>{tr("Үлүшүңүз")}</small><b className="mine">{fmt(sumOf(inside, "share"))}</b></span>
+      </span>
+    </button>
   );
 }
 
