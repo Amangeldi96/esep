@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { fmt, parseMoney } from "./calc";
 import { GlassToggle, Glide } from "./Glide";
 import { CheckIcon, Chevron } from "./icons";
@@ -50,17 +50,29 @@ export function MoneyField(props) {
   return <Field inputMode="decimal" {...props} hint={hint} hintClass={Number.isNaN(parsed) ? "bad" : ""} />;
 }
 
-/** Жыйылма сап: азыркы абалы көрүнүп турат, басканда айнек тандагыч ачылат. */
+/** Жыйылма сап: азыркы абалы көрүнүп турат, басканда айнек тандагыч ачылат, тандаганда өзү жабылат. */
 export function StatusFold({ label, value, options, bad, onChange }) {
   const [open, setOpen] = useState(false);
+  const head = useRef(null);
+  const timer = useRef(0);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const choose = (id) => {
+    onChange(id);
+    clearTimeout(timer.current);
+    // Айнек тандалган сөзгө жетип үлгүрсүн.
+    timer.current = setTimeout(() => {
+      setOpen(false);
+      head.current?.focus({ preventScroll: true });
+    }, 280);
+  };
   return (
     <div className={`fold ${open ? "open" : ""}`}>
-      <button type="button" className="fold-head" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="fold-head" ref={head} aria-expanded={open} onClick={() => { clearTimeout(timer.current); setOpen(!open); }}>
         <span>{label}</span>
         <b className={value === bad ? "bad" : ""}>{options.find((o) => o.id === value)?.label}</b>
         <Chevron />
       </button>
-      {open && <div className="fold-body"><Glide label={label} value={value} options={options} onChange={onChange} /></div>}
+      {open && <div className="fold-body"><Glide label={label} value={value} options={options} onChange={choose} /></div>}
     </div>
   );
 }
