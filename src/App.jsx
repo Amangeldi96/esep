@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { fmt, isFailed, sumOf, summarize } from "./calc";
+import { fmt, isFailed, sumOf, summarize, toneOf, TONES } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
-import { TenderCard } from "./TenderCard";
+import { TenderCard, TenderCounts } from "./TenderCard";
 import { TenderPage } from "./TenderPage";
 import { dayBadge, dayText, debtDay, debtsByDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
@@ -161,6 +161,7 @@ export default function App() {
   const [openId, setOpenId] = useState(null);
   const [folder, setFolder] = useState(null); // null — папкалар, "" — папкасыз тендерлер
   const [onlyFailed, setOnlyFailed] = useState(false); // папкада ишке ашпагандары гана көрүнөт
+  const [homeTone, setHomeTone] = useState(null); // башкы бетте санакты басканда: done | going | failed
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
 
@@ -194,6 +195,7 @@ export default function App() {
     setTab(id);
     setFolder(null);
     setOnlyFailed(false);
+    setHomeTone(null);
     setOpenId(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
@@ -312,6 +314,7 @@ export default function App() {
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
   // Ишке ашпагандары жалпы тизмелерде көрүнбөйт, папканын 🚫 баскычында өзүнчө турат.
   const active = calc.list.filter((x) => !isFailed(x.t));
+  const recent = homeTone ? calc.list.filter((x) => toneOf(x.t) === homeTone) : active.slice(0, 3);
   const failedCount = shown.filter((x) => isFailed(x.t)).length;
   const visible = shown.filter((x) => isFailed(x.t) === onlyFailed);
   const openTender = shown.find((x) => `t${x.t.num}` === openId);
@@ -356,12 +359,13 @@ export default function App() {
           <>
             <Balance calc={calc} />
             <ApartProfit names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
+            {calc.list.length > 0 && <TenderCounts list={calc.list} value={homeTone} onChange={setHomeTone} />}
             <div className="two-col">
               <section>
-                <ListHead title={tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
-                <div className={active.length ? "tender-list" : "group"}>
-                  {active.slice(0, 3).map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
-                  {!active.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
+                <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
+                <div className={recent.length ? "tender-list" : "group"}>
+                  {recent.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
+                  {!recent.length && <div className="empty">{calc.list.length ? tr("Мындай тендер жок.") : tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
               <section>

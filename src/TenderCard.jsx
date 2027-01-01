@@ -1,5 +1,5 @@
 import React from "react";
-import { fmt, isFailed, statusOf, toneOf } from "./calc";
+import { fmt, isFailed, statusOf, toneOf, TONES } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { dayText, tenderDay } from "./dates";
 import { CheckIcon, CloseIcon, TruckIcon } from "./icons";
@@ -7,6 +7,23 @@ import { getLang, tr } from "./i18n";
 import { tenderName } from "./records";
 
 const SIGNS = { going: TruckIcon, done: CheckIcon, failed: CloseIcon };
+
+/** Канчасы бүттү, жолдо, болбой калды. Басканда астындагы тизме ошолорду гана көрсөтөт, кайра басканда баарын. */
+export function TenderCounts({ list, value, onChange }) {
+  return (
+    <div className="counts" role="group" aria-label={tr("Тендерлер")}>
+      {TONES.map(({ tone, label }) => {
+        const Sign = SIGNS[tone];
+        return (
+          <button key={tone} type="button" className={tone} aria-pressed={value === tone} onClick={() => onChange(value === tone ? null : tone)}>
+            <span><i aria-hidden="true"><Sign /></i><b>{list.filter((x) => toneOf(x.t) === tone).length}</b></span>
+            <small>{tr(label)}</small>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 /** Тендердин картасы: жолу ал кайсы жерге келгенин көрсөтөт. about — номердин астындагы сөз. */
 export function TenderCard({ item, about, copy, onOpen }) {

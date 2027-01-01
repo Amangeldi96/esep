@@ -11,6 +11,12 @@ export const STATUSES = [DELIVERING, DELIVERED, FAILED];
 export const statusOf = (t) => (STATUSES.includes(t?.status) ? t.status : DELIVERING);
 /** Абалдын түсү: стилдеги класстын аты. */
 export const toneOf = (t) => ({ [DELIVERED]: "done", [FAILED]: "failed" })[statusOf(t)] ?? "going";
+/** Башкы беттеги санактын бөлүктөрү. */
+export const TONES = [
+  { tone: "done", label: "Бүткөндөр" },
+  { tone: "going", label: "Жеткирилүүдө" },
+  { tone: "failed", label: "Болбой калгандар" }
+];
 export const isFailed = (t) => statusOf(t) === FAILED;
 
 // Тендер боюнча кармалып турган күрөө суммалары. 0 — жок дегенди билдирет.

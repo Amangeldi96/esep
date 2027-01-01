@@ -131,13 +131,26 @@ h1, h2, p, dl, dd { margin: 0; }
 .apart .first small::before { background: #7c96f0; }
 .hero-legend b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
+/* Тендерлердин санагы */
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.counts button { display: grid; align-content: start; padding: 12px 12px 13px; border-radius: 22px; background: var(--paper); text-align: left; transition: transform 0.25s var(--ease), box-shadow 0.2s; }
+.counts button:active { transform: scale(0.96); }
+.counts [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--road); }
+.counts span { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.counts i { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--road); color: var(--sign, #fff); }
+.counts i svg { width: 20px; height: 20px; }
+.counts .done svg, .counts .failed svg { stroke-width: 3; }
+.counts .wheel { fill: var(--road); }
+.counts b { font-size: 28px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.counts small { display: block; margin-top: 9px; font-size: clamp(11px, 3.2vw, 13px); font-weight: 600; line-height: 1.25; color: #54525d; }
+
 /* Тендердин картасы: жолдун каерине келгени абалын көрсөтөт */
 .tender-list { display: grid; gap: 10px; }
 .tender-row { position: relative; min-width: 0; padding: 14px 16px 12px; border-radius: 22px; background: var(--paper); transition: transform 0.25s var(--ease); }
 .tender-row:active:not(:has(.copy:active)) { transform: scale(0.98); }
-.tender-row.done { --road: #157f4b; --state: #11683d; }
-.tender-row.going { --road: #f0a100; --state: #7d4f00; --sign: #2c1c00; }
-.tender-row.failed { --road: #d03040; --state: #a81b2b; }
+.done { --road: #157f4b; --state: #11683d; }
+.going { --road: #f0a100; --state: #7d4f00; --sign: #2c1c00; }
+.failed { --road: #d03040; --state: #a81b2b; }
 .tender-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
 .tender-top > div { flex: 1; min-width: 0; }
 .tender-top small { display: block; margin-top: 1px; font-size: 13.5px; line-height: 1.35; color: var(--quiet); overflow-wrap: anywhere; }
