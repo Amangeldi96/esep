@@ -2,9 +2,10 @@ import React from "react";
 import { fmt, isFailed, statusOf, toneOf, TONES } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { dayText, tenderDay } from "./dates";
-import { CheckIcon, CloseIcon, TruckIcon } from "./icons";
+import { BackIcon, CheckIcon, CloseIcon, SearchIcon, TruckIcon } from "./icons";
 import { getLang, tr } from "./i18n";
-import { tenderName } from "./records";
+import { tenderAbout, tenderName } from "./records";
+import { matches } from "./search";
 
 const SIGNS = { going: TruckIcon, done: CheckIcon, failed: CloseIcon };
 
@@ -26,7 +27,7 @@ export function TenderCounts({ list, value, onChange }) {
 }
 
 /** Тендердин картасы: жолу ал кайсы жерге келгенин көрсөтөт. about — номердин астындагы сөз. */
-export function TenderCard({ item, about, copy, onOpen }) {
+export function TenderCard({ item, about, onOpen }) {
   const { t, share } = item;
   const tone = toneOf(t);
   const Sign = SIGNS[tone];
@@ -36,7 +37,7 @@ export function TenderCard({ item, about, copy, onOpen }) {
         <div>
           <span className="tender-code">
             <button type="button" className="row-hit code" onClick={onOpen}>{tenderName(t)}</button>
-            {copy && t.code && <CopyButton text={t.code} />}
+            {t.code && <CopyButton text={t.code} />}
           </span>
           {about && <small>{about}</small>}
         </div>
@@ -48,5 +49,42 @@ export function TenderCard({ item, about, copy, onOpen }) {
         <small className="state-text">{tr(statusOf(t))}</small>
       </div>
     </div>
+  );
+}
+
+/** Бардык тендерлер, ишке ашпагандары да, өйдөсүндө издөө. */
+export function AllTenders({ list, query, onQuery, onOpen, onBack }) {
+  const found = list.filter(({ t }) => matches(query, [tenderName(t), t.company, t.goods, dayText(getLang(), tenderDay(t)), tr(statusOf(t))]));
+  return (
+    <>
+      <div className="folder-head">
+        <button type="button" className="round glass" aria-label={tr("Артка")} onClick={onBack}><BackIcon /></button>
+        <div className="page-head">
+          <h1>{tr("Бардык тендерлер")}</h1>
+          <p role="status">{query.trim() ? tr("Табылды: {n}", { n: found.length }) : tr("{n} тендер", { n: list.length })}</p>
+        </div>
+      </div>
+      <div className="search">
+        <SearchIcon />
+        <input
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck="false"
+          aria-label={tr("Тендер издөө")}
+          placeholder={tr("Номер, компания же товар")}
+          value={query}
+          onChange={(e) => onQuery(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
+        {query && <button type="button" aria-label={tr("Тазалоо")} onClick={() => onQuery("")}><CloseIcon /></button>}
+      </div>
+      <div className={found.length ? "tender-list" : "group"}>
+        {found.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => onOpen(x.t)} />)}
+        {!found.length && <div className="empty">{tr("Эч нерсе табылган жок.")}</div>}
+      </div>
+    </>
   );
 }

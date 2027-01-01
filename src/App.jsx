@@ -10,7 +10,7 @@ import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
-import { TenderCard, TenderCounts } from "./TenderCard";
+import { AllTenders, TenderCard, TenderCounts } from "./TenderCard";
 import { TenderPage } from "./TenderPage";
 import { dayBadge, dayText, debtDay, debtsByDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
@@ -163,6 +163,9 @@ export default function App() {
   const [openId, setOpenId] = useState(null);
   const [folder, setFolder] = useState(null); // null — папкалар, "" — папкасыз тендерлер
   const [onlyFailed, setOnlyFailed] = useState(false); // папкада ишке ашпагандары гана көрүнөт
+  const [browsing, setBrowsing] = useState(false); // «Баары»: бардык тендер издөө менен
+  const [query, setQuery] = useState("");
+  const listTop = useRef(0);
   const [homeTone, setHomeTone] = useState(null); // башкы бетте санакты басканда: done | going | failed
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
@@ -227,6 +230,8 @@ export default function App() {
     setFolder(null);
     setOnlyFailed(false);
     setHomeTone(null);
+    setBrowsing(false);
+    setQuery("");
     setOpenId(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
@@ -255,7 +260,7 @@ export default function App() {
     // Терезе ачык турганда файл жүктөлүп бүтсө, ал жоголбосун.
     const next = old ? tenders.map((t) => (t.num === old.num ? { ...rec, ...(t.files && { files: t.files }) } : t)) : [...tenders, rec];
     update({ tenders: next, folders: folderNames(folders, next) });
-    if (tab === "tenders") setFolder(rec.company);
+    if (tab === "tenders" && !browsing) setFolder(rec.company);
     if (!old) setOnlyFailed(isFailed(rec)); // жаңысы кошулган жеринде дароо көрүнсүн
     if (old && openId === `t${old.num}`) setOpenId(`t${rec.num}`);
     closeSheet();
@@ -348,7 +353,7 @@ export default function App() {
   const recent = homeTone ? calc.list.filter((x) => toneOf(x.t) === homeTone) : active.slice(0, 3);
   const failedCount = shown.filter((x) => isFailed(x.t)).length;
   const visible = shown.filter((x) => isFailed(x.t) === onlyFailed);
-  const openTender = shown.find((x) => `t${x.t.num}` === openId);
+  const openTender = (browsing ? calc.list : shown).find((x) => `t${x.t.num}` === openId);
   const loading = ledger.load === "loading";
 
   const forgot = async () => {
@@ -411,7 +416,7 @@ export default function App() {
             {calc.list.length > 0 && <TenderCounts list={calc.list} value={homeTone} onChange={setHomeTone} />}
             <div className="two-col">
               <section>
-                <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
+                <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={tenders.length > 0 && (() => { goTo("tenders"); setBrowsing(true); })} />
                 <div className={recent.length ? "tender-list" : "group"}>
                   {recent.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
                   {!recent.length && <div className="empty">{calc.list.length ? tr("Мындай тендер жок.") : tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
@@ -442,12 +447,28 @@ export default function App() {
               <TenderPage
                 item={openTender}
                 canEdit={canEdit}
-                onBack={() => { setOpenId(null); window.scrollTo(0, 0); }}
+                onBack={() => {
+                  setOpenId(null);
+                  const top = browsing ? listTop.current : 0;
+                  requestAnimationFrame(() => window.scrollTo(0, top));
+                }}
                 onPatch={(patch) => patchTender(openTender.t.num, patch)}
                 onEdit={() => open({ type: "tender", item: openTender.t })}
                 onDelete={() => askDeleteTender(openTender.t)}
                 uploads={uploads}
                 onDeleteFile={(file) => askDeleteFile(openTender.t, file)}
+              />
+            ) : browsing ? (
+              <AllTenders
+                list={calc.list}
+                query={query}
+                onQuery={setQuery}
+                onBack={() => goTo("overview")}
+                onOpen={(t) => {
+                  listTop.current = window.scrollY;
+                  setOpenId(`t${t.num}`);
+                  window.scrollTo(0, 0);
+                }}
               />
             ) : folder === null ? (
               <>
@@ -477,7 +498,7 @@ export default function App() {
                 </div>
               </div>
             )}
-            {folder && !openTender && !onlyFailed && isSeparate(separate, folder) && visible.length > 0 && (
+            {!browsing && folder && !openTender && !onlyFailed && isSeparate(separate, folder) && visible.length > 0 && (
               <div className="group">
                 <table className="tbl">
                   <tbody>
@@ -489,10 +510,10 @@ export default function App() {
                 <p className="apart-note">{tr("Өзүнчө эсеп: жалпы үлүшкө кошулбайт.")}</p>
               </div>
             )}
-            {folder !== null && !openTender && (
+            {!browsing && folder !== null && !openTender && (
               <div className={visible.length ? "tender-list" : "group"}>
                 {visible.map((x) => (
-                  <TenderCard key={x.t.num} item={x} about={x.t.goods} copy onOpen={() => { setOpenId(`t${x.t.num}`); window.scrollTo(0, 0); }} />
+                  <TenderCard key={x.t.num} item={x} about={x.t.goods} onOpen={() => { setOpenId(`t${x.t.num}`); window.scrollTo(0, 0); }} />
                 ))}
                 {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
                 {!onlyFailed && !visible.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
