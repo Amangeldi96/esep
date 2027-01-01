@@ -131,16 +131,31 @@ h1, h2, p, dl, dd { margin: 0; }
 .apart .first small::before { background: #7c96f0; }
 .hero-legend b { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-/* Тендердин сабы абалынын түсүндө: жашыл — жеткирилди, сары — жеткирилүүдө, кызыл — ишке ашпады */
-.toned { display: grid; gap: 8px; }
-.tone { border-radius: 22px; background: var(--paper); }
-.tone.done { background: linear-gradient(rgba(52, 199, 89, 0.17), rgba(52, 199, 89, 0.17)), var(--paper); --state: #0f6b41; }
-.tone.going { background: linear-gradient(rgba(255, 204, 0, 0.24), rgba(255, 204, 0, 0.24)), var(--paper); --state: #7d4500; }
-.tone.failed { background: linear-gradient(rgba(255, 59, 48, 0.14), rgba(255, 59, 48, 0.14)), var(--paper); --state: #a81b2b; }
-.tone small { color: #54525d; }
-.tone .state-text { color: var(--state); font-weight: 600; }
-.row.tone { transition: transform 0.25s var(--ease); }
-.row.tone:active { transform: scale(0.98); filter: brightness(0.97); }
+/* Тендердин картасы: жолдун каерине келгени абалын көрсөтөт */
+.tender-list { display: grid; gap: 10px; }
+.tender-row { position: relative; min-width: 0; padding: 14px 16px 12px; border-radius: 22px; background: var(--paper); transition: transform 0.25s var(--ease); }
+.tender-row:active:not(:has(.copy:active)) { transform: scale(0.98); }
+.tender-row.done { --road: #157f4b; --state: #11683d; }
+.tender-row.going { --road: #f0a100; --state: #7d4f00; --sign: #2c1c00; }
+.tender-row.failed { --road: #d03040; --state: #a81b2b; }
+.tender-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; }
+.tender-top > div { flex: 1; min-width: 0; }
+.tender-top small { display: block; margin-top: 1px; font-size: 13.5px; line-height: 1.35; color: var(--quiet); overflow-wrap: anywhere; }
+.tender-code { display: flex; align-items: center; min-height: 24px; }
+.road { position: relative; height: 30px; margin-top: 9px; }
+.road::before, .road::after { content: ""; position: absolute; top: 13px; left: 0; height: 4px; border-radius: 2px; }
+.road::before { width: 100%; background: var(--line); }
+.road::after { width: calc((100% - 30px) * var(--go, 1) + 8px); background: var(--road); }
+.going .road { --go: 0.54; }
+.failed .road { --go: 0.34; }
+.road i { position: absolute; z-index: 1; top: 0; left: calc((100% - 30px) * var(--go, 1)); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--road); color: var(--sign, #fff); box-shadow: 0 0 0 3px var(--paper); }
+.road svg { width: 18px; height: 18px; }
+.going .road svg { width: 19px; }
+.done .road svg, .failed .road svg { stroke-width: 3; }
+.road .wheel { fill: var(--road); }
+.tender-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 5px; min-height: 18px; }
+.tender-foot small { font-size: 13.5px; color: var(--quiet); }
+.tender-foot .state-text { color: var(--state); font-weight: 700; }
 
 /* Башкы беттин тизмелери */
 .list-head { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
@@ -150,7 +165,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .list-head + .group { margin-top: 2px; }
 .recent { border-radius: 26px; }
 .recent .row { min-height: 76px; padding: 13px 16px 13px 13px; }
-.tone .mark.day { background: rgba(255, 255, 255, 0.78); }
 .recent .recent-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .recent .recent-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group.recent > * + * { position: relative; border-top: 0; }
@@ -171,7 +185,7 @@ h1, h2, p, dl, dd { margin: 0; }
 
 .row { width: 100%; min-height: 62px; padding: 10px 16px; display: flex; align-items: center; gap: 12px; text-align: left; }
 .row:focus-visible { outline-offset: -3px; border-radius: 20px; }
-.row:not(.tone):active { background: var(--ground); }
+.row:active { background: var(--ground); }
 .row > span:first-child { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .row b { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 .row.danger { color: var(--red); }
@@ -198,7 +212,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .folder-head .page-head { flex: 1; min-width: 0; }
 .folder-head h1 { font-size: 24px; }
 .tender-title { display: flex; flex-wrap: wrap; align-items: center; }
-.tender-row .acc-chev { transform: rotate(-90deg); }
 /* ГОПП, ГОИК абалы: кызыл — төлөнө элек, сары — төлөндү, жашыл — кайтарылды */
 .states { display: grid; gap: 8px; }
 .state { width: 100%; min-height: 58px; padding: 10px 16px; border-radius: 18px; display: flex; align-items: center; gap: 12px; text-align: left; font-size: 17px; font-weight: 700; transition: background 0.25s, transform 0.2s; }
@@ -265,14 +278,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .code { font-variant-numeric: tabular-nums; }
 .row > span:first-child small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Сап бүтүндөй басылат, көчүрүү баскычы анын үстүндө өзүнчө турат */
-.tender-row { position: relative; padding: 12px 16px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3px; }
-.tender-row { transition: transform 0.25s var(--ease); }
-.tender-row:active:not(:has(.copy:active)) { transform: scale(0.98); }
-.tender-code { display: flex; align-items: center; min-height: 26px; }
-.tender-code .acc-chev { margin-left: auto; }
-.tender-info { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; }
-.tender-info > span:first-child { min-width: 0; display: grid; gap: 2px; }
-.tender-info small { font-size: 13px; line-height: 1.35; color: var(--quiet); overflow-wrap: anywhere; }
 .row-hit { font-size: 16px; font-weight: 600; text-align: left; }
 .row-hit::after { content: ""; position: absolute; inset: 0; }
 .row-hit:focus-visible { outline: none; }

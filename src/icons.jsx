@@ -75,3 +75,4 @@ export const TrashIcon = () => <Line><path d="M4 6.500h16M9.500 6V4.500a1.500 1.
 export const DownloadIcon = () => <Line><path d="M12 3.500v11.500M7 10.500l5 5 5-5M4 20.500h16" /></Line>;
 export const CloseIcon = () => <Line><path d="m6 6 12 12M18 6 6 18" /></Line>;
 export const RetryIcon = () => <Line><path d="M19.500 12a7.500 7.500 0 1 1-2.300-5.400M19.500 3.500v4h-4" /></Line>;
+export const TruckIcon = () => <Line><path d="M2.500 6.500h11v10h-11zM13.500 10h4l3.500 3.500v3h-7.500" /><circle className="wheel" cx="7" cy="17.500" r="2" /><circle className="wheel" cx="17" cy="17.500" r="2" /></Line>;

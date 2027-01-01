@@ -1,16 +1,16 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { fmt, isFailed, statusOf, sumOf, summarize, toneOf } from "./calc";
+import { fmt, isFailed, sumOf, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { TenderCard } from "./TenderCard";
 import { TenderPage } from "./TenderPage";
-import { CopyButton } from "./CopyButton";
-import { dayBadge, dayText, debtDay, debtsByDay, tenderDay } from "./dates";
+import { dayBadge, dayText, debtDay, debtsByDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
@@ -26,7 +26,6 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
-const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
@@ -360,18 +359,8 @@ export default function App() {
             <div className="two-col">
               <section>
                 <ListHead title={tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
-                <div className={active.length ? "toned recent" : "group"}>
-                  {active.slice(0, 3).map(({ t, share }) => (
-                    <button className={`row tone ${toneOf(t)}`} type="button" key={t.num} onClick={() => showTender(t)}>
-                      <DayMark day={tenderDay(t)} icon="tenders" />
-                      <span className="recent-text">
-                        <b className="code">{tenderName(t)}</b>
-                        {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
-                        <small className="state-text">{tr(statusOf(t))}</small>
-                      </span>
-                      <span className="sum blue">{fmt(share)}</span>
-                    </button>
-                  ))}
+                <div className={active.length ? "tender-list" : "group"}>
+                  {active.slice(0, 3).map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
                   {!active.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
@@ -448,23 +437,9 @@ export default function App() {
               </div>
             )}
             {folder !== null && !openTender && (
-              <div className={visible.length ? "toned" : "group"}>
-                {visible.map(({ t, share }) => (
-                  <div className={`tender-row tone ${toneOf(t)}`} key={t.num}>
-                    <div className="tender-code">
-                      <button type="button" className="row-hit code" onClick={() => { setOpenId(`t${t.num}`); window.scrollTo(0, 0); }}>{tenderName(t)}</button>
-                      {t.code && <CopyButton text={t.code} />}
-                      <Chevron />
-                    </div>
-                    <div className="tender-info">
-                      <span>
-                        {t.goods && <small>{t.goods}</small>}
-                        {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
-                        <small className="state-text">{tr(statusOf(t))}</small>
-                      </span>
-                      {!isFailed(t) && <span className="sum blue">{fmt(share)}</span>}
-                    </div>
-                  </div>
+              <div className={visible.length ? "tender-list" : "group"}>
+                {visible.map((x) => (
+                  <TenderCard key={x.t.num} item={x} about={x.t.goods} copy onOpen={() => { setOpenId(`t${x.t.num}`); window.scrollTo(0, 0); }} />
                 ))}
                 {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
                 {!onlyFailed && !visible.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
