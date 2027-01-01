@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { fmt, isFailed, sumOf } from "./calc";
 import { Field, Switch, useFieldError } from "./fields";
 import { inFolder, isSeparate, sameName } from "./folderList";
-import { Chevron, PlusIcon, TrashIcon } from "./icons";
+import { Chevron, HeroMark, PlusIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
 
@@ -23,6 +23,14 @@ const COLORS = [
   ["#55239b", "#7235c9"], ["#8c1846", "#b8245f"], ["#0a5568", "#10738c"]
 ];
 const LOOSE = ["#55535f", "#74717f"];
+const paintOf = (names, name) => {
+  const i = names.findIndex((n) => sameName(n, name));
+  const [back, front] = i < 0 ? LOOSE : COLORS[i % COLORS.length];
+  return { "--back": back, "--front": front };
+};
+
+/** Тендердин сабындагы кичинекей папка, өз папкасынын түсүндө. */
+export const FolderMark = ({ names, name }) => <i className="mark" style={paintOf(names, name)} aria-hidden="true"><FolderArt full /></i>;
 
 /** Папкалар, эки катар карточка. list — calc.list, name "" — папкасыз тендерлер. */
 export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
@@ -30,12 +38,11 @@ export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   const tiles = [...names, ...(loose ? [""] : [])];
   return (
     <div className="folders">
-      {tiles.map((name, i) => {
+      {tiles.map((name) => {
         const inside = list.filter((x) => inFolder(x.t, name) && !isFailed(x.t));
         const share = inside.reduce((s, x) => s + x.share, 0);
-        const [back, front] = name ? COLORS[i % COLORS.length] : LOOSE;
         return (
-          <button type="button" key={name || "-"} className="folder" style={{ "--back": back, "--front": front }} onClick={() => onOpen(name)}>
+          <button type="button" key={name || "-"} className="folder" style={paintOf(names, name)} onClick={() => onOpen(name)}>
             <FolderArt full={inside.length > 0} />
             <span>
               <b>{name || tr("Папкасыз")}</b>
@@ -60,12 +67,16 @@ export function ApartProfit({ names, separate, list, onOpen }) {
   const folders = names.filter((name) => isSeparate(separate, name));
   if (!folders.length) return null;
   const inside = list.filter((x) => isSeparate(separate, x.t.company));
+  const [profit, share, rest] = ["profit", "share", "rest"].map((key) => sumOf(inside, key));
   return (
-    <button type="button" className="apart-card" onClick={() => onOpen(folders.length === 1 ? folders[0] : null)}>
-      <span className="apart-name"><b>{tr("Өзүнчө эсептелген пайда")}</b><Chevron /></span>
-      <span className="apart-sums">
-        <span><small>{tr("Пайда")}</small><b>{fmt(sumOf(inside, "profit"))}</b></span>
-        <span><small>{tr("Үлүшүңүз")}</small><b className="mine">{fmt(sumOf(inside, "share"))}</b></span>
+    <button type="button" className="hero apart" onClick={() => onOpen(folders.length === 1 ? folders[0] : null)}>
+      <HeroMark />
+      <span className="hero-title">{tr("Өзүнчө эсептелген пайда")}<Chevron /></span>
+      <span className="balance-sum">{fmt(profit)}</span>
+      <span className="hero-bar" aria-hidden="true"><i style={{ width: `${share + rest > 0 ? (share / (share + rest)) * 100 : 0}%` }} /></span>
+      <span className="hero-legend">
+        <span className="first"><small>{tr("Үлүшүңүз")}</small><b>{fmt(share)}</b></span>
+        <span><small>{tr("Калганы")}</small><b>{fmt(rest)}</b></span>
       </span>
     </button>
   );

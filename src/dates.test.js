@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dayText, debtDay, debtsByDay, isoOf, monthCells, tendersByDay } from "./dates.js";
+import { dayBadge, dayText, debtDay, debtsByDay, isoOf, monthCells, tendersByDay } from "./dates.js";
 
 test("айдын торчосу дүйшөмбүдөн башталат", () => {
   const jan = monthCells(2027, 0); // 1-январь 2027 — жума
@@ -18,6 +18,8 @@ test("күндүн жазылышы", () => {
   assert.equal(dayText("ky", "2026-12-31"), "31-декабрь, 2026");
   assert.equal(dayText("ru", "2026-12-31"), "31 декабря 2026");
   assert.equal(dayText("ky", ""), "");
+  assert.deepEqual(dayBadge("ky", "2026-12-31"), { d: 31, m: "дек" });
+  assert.equal(dayBadge("ru", ""), null);
 });
 
 test("карыздар: жаңысы өйдөдө, күнү жогу ылдыйда", () => {

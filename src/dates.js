@@ -35,6 +35,12 @@ export function dayText(lang, iso) {
   return p ? NAMES[lang].day(p.d, p.m, p.y) : "";
 }
 
+/** Күндүн кичинекей белгиси: { d: 21, m: "дек" } */
+export function dayBadge(lang, iso) {
+  const p = partsOf(iso);
+  return p ? { d: p.d, m: NAMES[lang].months[p.m].slice(0, 3).toLowerCase() } : null;
+}
+
 /** Айдын торчосу: дүйшөмбүдөн башталат, айга кирбеген уячалар null. */
 export function monthCells(y, m) {
   const lead = (new Date(y, m, 1).getDay() + 6) % 7;

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { fmt, isFailed, statusOf, sumOf, summarize } from "./calc";
+import { DELIVERED, fmt, isFailed, statusOf, sumOf, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
@@ -10,13 +10,13 @@ import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
 import { TenderPage } from "./TenderPage";
 import { CopyButton } from "./CopyButton";
-import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
+import { dayBadge, dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
-import { ApartProfit, FolderGrid, FolderSheet } from "./folders";
+import { ApartProfit, FolderGrid, FolderMark, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
-import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, NoIcon, PencilIcon, TabIcon } from "./icons";
+import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, HeroMark, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
 
 const NAV_ITEMS = [
@@ -26,6 +26,10 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
+const shortDay = (t) => {
+  const day = dayBadge(getLang(), tenderDay(t));
+  return day && `${day.d} ${day.m}`;
+};
 const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
@@ -122,22 +126,27 @@ function Notices({ ledger, stale }) {
   );
 }
 
+const ListHead = ({ title, onAll }) => (
+  <div className="list-head">
+    <h2 className="group-title">{title}</h2>
+    {onAll && <button type="button" onClick={onAll} aria-label={`${tr("Баары")}: ${title}`}>{tr("Баары")}<Chevron /></button>}
+  </div>
+);
+
 /** Башкы эсеп: үлүштүн канчасы карызга кетет, канчасы калат. */
 function Balance({ calc }) {
   const short = calc.left < 0;
   const owed = calc.totalShare > 0 ? Math.min(100, (calc.debt / calc.totalShare) * 100) : calc.debt > 0 ? 100 : 0;
   return (
     <section className={`hero ${short ? "short" : ""}`}>
-      <svg className="hero-mark" viewBox="0 0 40 40" aria-hidden="true">
-        <path d="M20 5 34 12.500 20 20 6 12.500Z" /><path d="M6 19.500 20 27l14-7.500-4.500-2.500L20 22l-9.500-5Z" /><path d="M6 26.500 20 34l14-7.500-4.500-2.500L20 29l-9.500-5Z" />
-      </svg>
+      <HeroMark />
       <h1>{short ? tr("Карызды жабууга жетпейт") : tr("Таза калдык")}</h1>
       <div className="balance-sum">{fmt(Math.abs(calc.left))}</div>
       <div className="hero-bar" aria-hidden="true"><i style={{ width: `${owed}%` }} /></div>
-      <dl>
-        <div><dt>{tr("Жалпы үлүш")}</dt><dd>{fmt(calc.totalShare)}</dd></div>
-        <div className="owed"><dt>{tr("Карыз")}</dt><dd>{fmt(calc.debt)}</dd></div>
-      </dl>
+      <div className="hero-legend">
+        <span><small>{tr("Жалпы үлүш")}</small><b>{fmt(calc.totalShare)}</b></span>
+        <span className="first"><small>{tr("Карыз")}</small><b>{fmt(calc.debt)}</b></span>
+      </div>
     </section>
   );
 }
@@ -348,11 +357,16 @@ export default function App() {
             <ApartProfit names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
             <div className="two-col">
               <section>
-                <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
-                <div className="group">
+                <ListHead title={tr("Акыркы тендерлер")} onAll={active.length > 0 && (() => goTo("tenders"))} />
+                <div className="group recent">
                   {active.slice(0, 3).map(({ t, share }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
-                      <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(statusOf(t))].filter(Boolean).join(", ")}</small></span>
+                      <FolderMark names={names} name={t.company} />
+                      <span className="recent-text">
+                        <b className="code">{tenderName(t)}</b>
+                        {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
+                        <small className={statusOf(t) === DELIVERED ? "done" : "going"}>{[tr(statusOf(t)), shortDay(t)].filter(Boolean).join(", ")}</small>
+                      </span>
                       <span className="sum blue">{fmt(share)}</span>
                     </button>
                   ))}
@@ -360,14 +374,18 @@ export default function App() {
                 </div>
               </section>
               <section>
-                <h2 className="group-title">{tr("Акыркы карыздар")}</h2>
-                <div className="group">
-                  {debtsByDay(debts).slice(0, 3).map((d) => (
-                    <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
-                      <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
-                      <span className="sum">{fmt(d.amount)}</span>
-                    </button>
-                  ))}
+                <ListHead title={tr("Акыркы карыздар")} onAll={debts.length > 0 && (() => goTo("debt"))} />
+                <div className="group recent">
+                  {debtsByDay(debts).slice(0, 3).map((d) => {
+                    const day = dayBadge(getLang(), debtDay(d));
+                    return (
+                      <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
+                        <i className="mark day" aria-hidden="true">{day ? <><b>{day.d}</b>{day.m}</> : <TabIcon id="debt" />}</i>
+                        <span className="recent-text"><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
+                        <span className="sum">{fmt(d.amount)}</span>
+                      </button>
+                    );
+                  })}
                   {!debts.length && <div className="empty">{tr("Карыз жок.")}</div>}
                 </div>
               </section>
