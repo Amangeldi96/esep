@@ -5,7 +5,10 @@ import { DELIVERED, DELIVERING, fmt, parseMoney, parsePercent, summarize } from 
 import { useLedger } from "./useLedger";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
-import { BrandLogo, Chevron, TabIcon } from "./icons";
+import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { Sheet } from "./Sheet";
+import { BrandLogo, Chevron, ExitIcon, GearIcon, TabIcon } from "./icons";
+import { getLang, tr, useLang } from "./i18n";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Башкы" },
@@ -16,51 +19,11 @@ const NAV_ITEMS = [
 
 const nowDateLabel = () => {
   try {
-    return new Date().toLocaleString("ky-KG", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    return new Date().toLocaleString(getLang() === "ru" ? "ru-RU" : "ky-KG", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
   } catch {
     return new Date().toISOString().slice(0, 16).replace("T", " ");
   }
 };
-
-function Sheet({ title, onClose, children }) {
-  const ref = useRef(null);
-  const close = useRef(onClose);
-  close.current = onClose;
-
-  useEffect(() => {
-    const before = document.activeElement;
-    const box = ref.current;
-    (box.querySelector("input, select") || box.querySelector("button"))?.focus();
-    const onKey = (e) => {
-      if (e.key === "Escape") close.current();
-      if (e.key !== "Tab") return;
-      const items = [...box.querySelectorAll("button, input, select")].filter((el) => !el.disabled);
-      const first = items[0];
-      const last = items[items.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      before?.focus?.();
-    };
-  }, []);
-
-  return (
-    <div className="backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        <h2>{title}</h2>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 function MoneyField({ id, label, value, onChange, placeholder, required }) {
   const parsed = parseMoney(value);
@@ -70,7 +33,7 @@ function MoneyField({ id, label, value, onChange, placeholder, required }) {
       <input id={id} type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} />
       {value.trim() && (
         <span className={`field-hint ${Number.isNaN(parsed) ? "bad" : ""}`}>
-          {Number.isNaN(parsed) ? "Сумманы цифра менен жазыңыз, мисалы 1350000" : fmt(parsed)}
+          {Number.isNaN(parsed) ? tr("Сумманы цифра менен жазыңыз, мисалы 1350000") : fmt(parsed)}
         </span>
       )}
     </div>
@@ -91,40 +54,40 @@ function TenderSheet({ tender, tenders, onSave, onClose }) {
     const taxRate = parsePercent(tax || "0");
     const wonSum = parseMoney(won);
     const expenseSum = expense.trim() ? parseMoney(expense) : 0;
-    if (!n) return setError("Тендердин номерин бүтүн сан менен жазыңыз.");
-    if (n !== tender?.num && tenders.some((t) => t.num === n)) return setError(`${n}-тендер мурунтан эле бар. Башка номер жазыңыз.`);
-    if (!(taxRate >= 0 && taxRate <= 100)) return setError("Салык 0дөн 100гө чейин болушу керек.");
-    if (!(wonSum > 0)) return setError("Уткан сумманы текшериңиз.");
-    if (Number.isNaN(expenseSum)) return setError("Чыгымды текшериңиз.");
+    if (!n) return setError(tr("Тендердин номерин бүтүн сан менен жазыңыз."));
+    if (n !== tender?.num && tenders.some((t) => t.num === n)) return setError(tr("{n}-тендер мурунтан эле бар. Башка номер жазыңыз.", { n }));
+    if (!(taxRate >= 0 && taxRate <= 100)) return setError(tr("Салык 0дөн 100гө чейин болушу керек."));
+    if (!(wonSum > 0)) return setError(tr("Уткан сумманы текшериңиз."));
+    if (Number.isNaN(expenseSum)) return setError(tr("Чыгымды текшериңиз."));
     onSave({ ...tender, num: n, taxRate, won: wonSum, expense: expenseSum, status, closedInCash: tender?.closedInCash ?? false });
   };
 
   return (
-    <Sheet title={tender ? `${tender.num}-тендерди өзгөртүү` : "Тендер кошуу"} onClose={onClose}>
+    <Sheet title={tender ? tr("{n}-тендерди өзгөртүү", { n: tender.num }) : tr("Тендер кошуу")} onClose={onClose}>
       <form onSubmit={submit} className="form">
         <div className="row-2">
           <div className="field">
-            <label htmlFor="t-num">Номери</label>
+            <label htmlFor="t-num">{tr("Номери")}</label>
             <input id="t-num" type="text" inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} required />
           </div>
           <div className="field">
-            <label htmlFor="t-tax">Салык, %</label>
+            <label htmlFor="t-tax">{tr("Салык, %")}</label>
             <input id="t-tax" type="text" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} />
           </div>
         </div>
-        <MoneyField id="t-won" label="Канчага уттуңуз" value={won} onChange={setWon} placeholder="1 350 000" required />
-        <MoneyField id="t-exp" label="Чыгым" value={expense} onChange={setExpense} placeholder="0" />
+        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" required />
+        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" />
         <div className="field">
-          <label htmlFor="t-status">Абалы</label>
+          <label htmlFor="t-status">{tr("Абалы")}</label>
           <select id="t-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value={DELIVERING}>{DELIVERING}</option>
-            <option value={DELIVERED}>{DELIVERED}</option>
+            <option value={DELIVERING}>{tr(DELIVERING)}</option>
+            <option value={DELIVERED}>{tr(DELIVERED)}</option>
           </select>
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="sheet-actions">
-          <button className="btn secondary" type="button" onClick={onClose}>Жабуу</button>
-          <button className="btn primary" type="submit">Сактоо</button>
+          <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
+          <button className="btn primary" type="submit">{tr("Сактоо")}</button>
         </div>
       </form>
     </Sheet>
@@ -139,23 +102,23 @@ function DebtSheet({ debt, onSave, onClose }) {
   const submit = (e) => {
     e.preventDefault();
     const sum = parseMoney(amount);
-    if (!(sum > 0)) return setError("Карыздын суммасын текшериңиз.");
-    if (!reason.trim()) return setError("Себебин же күнүн жазыңыз.");
+    if (!(sum > 0)) return setError(tr("Карыздын суммасын текшериңиз."));
+    if (!reason.trim()) return setError(tr("Себебин же күнүн жазыңыз."));
     onSave({ amount: sum, label: reason.trim() });
   };
 
   return (
-    <Sheet title={debt ? "Карызды өзгөртүү" : "Карыз кошуу"} onClose={onClose}>
+    <Sheet title={debt ? tr("Карызды өзгөртүү") : tr("Карыз кошуу")} onClose={onClose}>
       <form onSubmit={submit} className="form">
-        <MoneyField id="d-sum" label="Сумма" value={amount} onChange={setAmount} placeholder="20 000" required />
+        <MoneyField id="d-sum" label={tr("Сумма")} value={amount} onChange={setAmount} placeholder="20 000" required />
         <div className="field">
-          <label htmlFor="d-why">Себеби же күнү</label>
-          <input id="d-why" type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Мисалы: 25-декабрь" required />
+          <label htmlFor="d-why">{tr("Себеби же күнү")}</label>
+          <input id="d-why" type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Мисалы: 25-декабрь")} required />
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="sheet-actions">
-          <button className="btn secondary" type="button" onClick={onClose}>Жабуу</button>
-          <button className="btn primary" type="submit">Сактоо</button>
+          <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
+          <button className="btn primary" type="submit">{tr("Сактоо")}</button>
         </div>
       </form>
     </Sheet>
@@ -167,7 +130,7 @@ function ConfirmSheet({ title, text, action, onConfirm, onClose }) {
     <Sheet title={title} onClose={onClose}>
       <p className="confirm-text">{text}</p>
       <div className="sheet-actions">
-        <button className="btn secondary" type="button" onClick={onClose}>Жок, калсын</button>
+        <button className="btn secondary" type="button" onClick={onClose}>{tr("Жок, калсын")}</button>
         <button className="btn danger" type="button" onClick={onConfirm}>{action}</button>
       </div>
     </Sheet>
@@ -189,11 +152,11 @@ function AddDial({ open, onClose, onPick }) {
       <div className="dial-veil" onClick={onClose} />
       <div className="dial-items">
         <button type="button" ref={first} onClick={() => onPick("tender")}>
-          <span className="dial-label">Тендер кошуу</span>
+          <span className="dial-label">{tr("Тендер кошуу")}</span>
           <span className="dial-ball"><TabIcon id="tenders" /></span>
         </button>
         <button type="button" onClick={() => onPick("debt")}>
-          <span className="dial-label">Карыз кошуу</span>
+          <span className="dial-label">{tr("Карыз кошуу")}</span>
           <span className="dial-ball"><TabIcon id="debt" /></span>
         </button>
       </div>
@@ -207,26 +170,26 @@ function Notices({ ledger }) {
     <div className="notices" aria-live="polite">
       {load === "offline" && (
         <div className="notice">
-          <span>Булуттагы эсеп ачылган жок. Акыркы көчүрмө көрүнүп турат, өзгөртүү үчүн интернет керек.</span>
-          <button type="button" onClick={reload}>Кайра жүктөө</button>
+          <span>{tr("Булуттагы эсеп ачылган жок. Акыркы көчүрмө көрүнүп турат, өзгөртүү үчүн интернет керек.")}</span>
+          <button type="button" onClick={reload}>{tr("Кайра жүктөө")}</button>
         </div>
       )}
       {load === "local" && (
-        <div className="notice"><span>Булутка сакталбай жатат: базада уруксат жок. Эсеп ушул түзмөктө гана турат.</span></div>
+        <div className="notice"><span>{tr("Булутка сакталбай жатат: базада уруксат жок. Эсеп ушул түзмөктө гана турат.")}</span></div>
       )}
       {save === "waiting" && (
-        <div className="notice"><span>Интернет жай же жок. Байланыш келгенде өзү сакталат.</span></div>
+        <div className="notice"><span>{tr("Интернет жай же жок. Байланыш келгенде өзү сакталат.")}</span></div>
       )}
       {save === "error" && (
         <div className="notice bad">
-          <span>Акыркы өзгөртүү булутка сакталган жок.</span>
-          <button type="button" onClick={retrySave}>Кайра сактоо</button>
+          <span>{tr("Акыркы өзгөртүү булутка сакталган жок.")}</span>
+          <button type="button" onClick={retrySave}>{tr("Кайра сактоо")}</button>
         </div>
       )}
       {conflict && (
         <div className="notice">
-          <span>Башка түзмөктө жаңыраак эсеп бар экен, ошол ачылды. Бул түзмөктөгү сакталбай калган өзгөртүү кошулган жок.</span>
-          <button type="button" onClick={dismissConflict}>Түшүндүм</button>
+          <span>{tr("Башка түзмөктө жаңыраак эсеп бар экен, ошол ачылды. Бул түзмөктөгү сакталбай калган өзгөртүү кошулган жок.")}</span>
+          <button type="button" onClick={dismissConflict}>{tr("Түшүндүм")}</button>
         </div>
       )}
     </div>
@@ -237,16 +200,16 @@ function Balance({ calc }) {
   const top = Math.max(calc.openShare, calc.debt, 1);
   return (
     <section className="balance">
-      <h1>{calc.left < 0 ? "Карызды жабууга жетпейт" : "Таза калдык"}</h1>
+      <h1>{calc.left < 0 ? tr("Карызды жабууга жетпейт") : tr("Таза калдык")}</h1>
       <div className={`balance-sum ${calc.left < 0 ? "minus" : ""}`}>{fmt(Math.abs(calc.left))}</div>
       <dl className="scale">
         <div>
-          <dt>Ачык үлүш</dt>
+          <dt>{tr("Ачык үлүш")}</dt>
           <dd>{fmt(calc.openShare)}</dd>
           <span className="bar"><i className="share" style={{ width: `${(calc.openShare / top) * 100}%` }} /></span>
         </div>
         <div>
-          <dt>Карыз</dt>
+          <dt>{tr("Карыз")}</dt>
           <dd>{fmt(calc.debt)}</dd>
           <span className="bar"><i className="owed" style={{ width: `${(calc.debt / top) * 100}%` }} /></span>
         </div>
@@ -256,6 +219,7 @@ function Balance({ calc }) {
 }
 
 export default function App() {
+  useLang(); // тил алмашканда бүт экран кайра тартылат
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [newName, setNewName] = useState("");
@@ -274,7 +238,7 @@ export default function App() {
     if (!next) setNewName("");
   }), []);
 
-  if (authLoading) return <div className="loading-screen">Жүктөлүүдө...</div>;
+  if (authLoading) return <div className="loading-screen">{tr("Жүктөлүүдө...")}</div>;
   if (!user) return <AuthScreen onName={setNewName} />;
 
   const open = (next) => {
@@ -313,27 +277,30 @@ export default function App() {
 
   const askDeleteTender = (t) => open({
     type: "confirm",
-    title: `${t.num}-тендерди өчүрөсүзбү?`,
-    text: "Анын үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.",
-    action: "Өчүрүү",
+    title: tr("{n}-тендерди өчүрөсүзбү?", { n: t.num }),
+    text: tr("Анын үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт."),
+    action: tr("Өчүрүү"),
     run: () => update({ tenders: tenders.filter((x) => x.num !== t.num) })
   });
   const askDeleteDebt = (d) => open({
     type: "confirm",
-    title: "Карызды өчүрөсүзбү?",
-    text: `«${d.label}», ${fmt(d.amount)}. Кайра калыбына келтирүүгө болбойт.`,
-    action: "Өчүрүү",
+    title: tr("Карызды өчүрөсүзбү?"),
+    text: tr("«{label}», {sum}. Кайра калыбына келтирүүгө болбойт.", { label: d.label, sum: fmt(d.amount) }),
+    action: tr("Өчүрүү"),
     run: () => update({ debts: debts.filter((x) => x.id !== d.id) })
   });
-  const askClear = () => open({
+  const askLogout = () => open({
     type: "confirm",
-    title: "Бардык эсепти өчүрөсүзбү?",
-    text: `${tenders.length} тендер жана ${debts.length} карыз жазуусу биротоло өчөт.`,
-    action: "Баарын өчүрүү",
-    run: () => update({ tenders: [], debts: [] })
+    title: tr("Аккаунттан чыгасызбы?"),
+    text: ledger.save === "idle"
+      ? tr("Эсебиңиз булутта сакталып турат. Кайра кирүү үчүн email жана сырсөз керек.")
+      : tr("Акыркы өзгөртүү булутка сактала элек. Адегенде интернетке туташып, сакталганын күтүңүз."),
+    action: tr("Чыгуу"),
+    run: logout
   });
 
-  const name = user.displayName || newName || user.email?.split("@")[0] || "Колдонуучу";
+  const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
+  const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
   const loading = ledger.load === "loading";
 
   return (
@@ -343,18 +310,24 @@ export default function App() {
           <BrandLogo />
           <span>
             <span className="brand-name">ЭСЕП</span>
-            <span className="brand-tag">Тендер. Пайда. Көзөмөл.</span>
+            <span className="brand-tag">{tr("Тендер. Пайда. Көзөмөл.")}</span>
           </span>
         </button>
-        <nav className="nav-center glass" aria-label="Негизги меню">
-          {NAV_ITEMS.map((item) => (
+        <nav className="nav-center glass" aria-label={tr("Негизги меню")}>
+          {nav.map((item) => (
             <button key={item.id} type="button" aria-current={tab === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>{item.label}</button>
           ))}
         </nav>
         <div className="nav-right">
           <button type="button" className="btn primary nav-cta" disabled={!canEdit} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
-            {tab === "debt" ? "Карыз кошуу" : "Тендер кошуу"}
+            {tab === "debt" ? tr("Карыз кошуу") : tr("Тендер кошуу")}
           </button>
+          {tab === "profile" && (
+            <>
+              <button type="button" className="round glass" aria-label={tr("Жөндөөлөр")} onClick={() => open({ type: "settings" })}><GearIcon /></button>
+              <button type="button" className="round glass exit" aria-label={tr("Аккаунттан чыгуу")} onClick={askLogout}><ExitIcon /></button>
+            </>
+          )}
         </div>
       </header>
 
@@ -362,26 +335,26 @@ export default function App() {
 
       <main className="container">
         <Notices ledger={ledger} />
-        {loading && <div className="empty">Эсебиңиз жүктөлүүдө...</div>}
+        {loading && <div className="empty">{tr("Эсебиңиз жүктөлүүдө...")}</div>}
 
         {!loading && tab === "overview" && (
           <>
             <Balance calc={calc} />
             <div className="two-col">
               <section>
-                <h2 className="group-title">Акыркы тендерлер</h2>
+                <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
                 <div className="group">
                   {calc.list.slice(-3).reverse().map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => { goTo("tenders"); setOpenId(`t${t.num}`); }}>
-                      <span><b>{t.num}-тендер</b><small>{t.status || DELIVERING}</small></span>
+                      <span><b>{tr("{n}-тендер", { n: t.num })}</b><small>{tr(t.status || DELIVERING)}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
                   ))}
-                  {!tenders.length && <div className="empty">Тендер жок. Биринчи тендериңизди кошуңуз.</div>}
+                  {!tenders.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
               <section>
-                <h2 className="group-title">Акыркы карыздар</h2>
+                <h2 className="group-title">{tr("Акыркы карыздар")}</h2>
                 <div className="group">
                   {debts.slice(-3).reverse().map((d) => (
                     <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
@@ -389,7 +362,7 @@ export default function App() {
                       <span className="sum">{fmt(d.amount)}</span>
                     </button>
                   ))}
-                  {!debts.length && <div className="empty">Карыз жок.</div>}
+                  {!debts.length && <div className="empty">{tr("Карыз жок.")}</div>}
                 </div>
               </section>
             </div>
@@ -399,8 +372,8 @@ export default function App() {
         {!loading && tab === "tenders" && (
           <>
             <div className="page-head">
-              <h1>Тендерлер</h1>
-              <p>{tenders.length} тендер, жалпы үлүш {fmt(calc.totalShare)}</p>
+              <h1>{tr("Тендерлер")}</h1>
+              <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: tenders.length, sum: fmt(calc.totalShare) })}</p>
             </div>
             <div className="group">
               {calc.list.map(({ t, tax, afterTax, profit, share30, rest70 }) => {
@@ -409,7 +382,7 @@ export default function App() {
                 return (
                   <section key={t.num} className={`acc-item ${isOpen ? "open" : ""}`}>
                     <button className="row" type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : `t${t.num}`)}>
-                      <span><b>{t.num}-тендер</b><small>{delivered ? DELIVERED : DELIVERING}{t.closedInCash ? ", эсептешилди" : ""}</small></span>
+                      <span><b>{tr("{n}-тендер", { n: t.num })}</b><small>{tr(delivered ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                       <Chevron />
                     </button>
@@ -417,25 +390,25 @@ export default function App() {
                       <div className="acc-body">
                         <table className="tbl">
                           <tbody>
-                            <tr><td>Уткан сумма</td><td>{fmt(t.won)}</td></tr>
-                            <tr><td>Салык ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
-                            <tr><td>Салыктан кийин</td><td>{fmt(afterTax)}</td></tr>
-                            <tr><td>Чыгым</td><td>−{fmt(t.expense)}</td></tr>
-                            <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? "Зыян" : "Пайда"}</td><td>{fmt(Math.abs(profit))}</td></tr>
-                            <tr className="mine"><td>Үлүшүңүз (30%)</td><td>{fmt(share30)}</td></tr>
-                            <tr><td>Калганы (70%)</td><td>{fmt(rest70)}</td></tr>
+                            <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
+                            <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
+                            <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>
+                            <tr><td>{tr("Чыгым")}</td><td>−{fmt(t.expense)}</td></tr>
+                            <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>
+                            <tr className="mine"><td>{tr("Үлүшүңүз (30%)")}</td><td>{fmt(share30)}</td></tr>
+                            <tr><td>{tr("Калганы (70%)")}</td><td>{fmt(rest70)}</td></tr>
                           </tbody>
                         </table>
                         {canEdit && (
                           <div className="acc-actions">
                             <button className="btn secondary" type="button" onClick={() => patchTender(t.num, { status: delivered ? DELIVERING : DELIVERED })}>
-                              {delivered ? "Жеткириле элек" : "Жеткирилди"}
+                              {delivered ? tr("Жеткириле элек") : tr("Жеткирилди")}
                             </button>
                             <button className="btn secondary" type="button" onClick={() => patchTender(t.num, { closedInCash: !t.closedInCash })}>
-                              {t.closedInCash ? "Үлүштү кайра ачуу" : "Үлүш эсептешилди"}
+                              {t.closedInCash ? tr("Үлүштү кайра ачуу") : tr("Үлүш эсептешилди")}
                             </button>
-                            <button className="btn secondary" type="button" onClick={() => open({ type: "tender", item: t })}>Өзгөртүү</button>
-                            <button className="btn danger" type="button" onClick={() => askDeleteTender(t)}>Өчүрүү</button>
+                            <button className="btn secondary" type="button" onClick={() => open({ type: "tender", item: t })}>{tr("Өзгөртүү")}</button>
+                            <button className="btn danger" type="button" onClick={() => askDeleteTender(t)}>{tr("Өчүрүү")}</button>
                           </div>
                         )}
                       </div>
@@ -443,17 +416,17 @@ export default function App() {
                   </section>
                 );
               })}
-              {!tenders.length && <div className="empty">Тендер жок. Биринчи тендериңизди кошуңуз.</div>}
+              {!tenders.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
             </div>
-            {tenders.length > 0 && <p className="foot-note">Эсептешилген үлүш карызга каршы кошулбайт.</p>}
+            {tenders.length > 0 && <p className="foot-note">{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</p>}
           </>
         )}
 
         {!loading && tab === "debt" && (
           <>
             <div className="page-head">
-              <h1>Карыз</h1>
-              <p>{calc.debt === 0 ? "Карыз жок" : calc.cleared ? `Жалпы ${fmt(calc.debt)}, ачык үлүш толук жабат` : `Жалпы ${fmt(calc.debt)}, калганы ${fmt(calc.remainingDebt)}`}</p>
+              <h1>{tr("Карыз")}</h1>
+              <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, ачык үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
             </div>
             <div className="group">
               {debts.map((d) => {
@@ -461,22 +434,22 @@ export default function App() {
                 return (
                   <section key={d.id} className={`acc-item ${isOpen ? "open" : ""}`}>
                     <button className="row" type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : d.id)}>
-                      <span><b>{d.label}</b>{(d.date || d.isBase) && <small>{d.date || "Баштапкы"}</small>}</span>
+                      <span><b>{d.label}</b>{(d.date || d.isBase) && <small>{d.date || tr("Баштапкы")}</small>}</span>
                       <span className="sum">{fmt(d.amount)}</span>
                       <Chevron />
                     </button>
                     {isOpen && canEdit && (
                       <div className="acc-body">
                         <div className="acc-actions">
-                          <button className="btn secondary" type="button" onClick={() => open({ type: "debt", item: d })}>Өзгөртүү</button>
-                          <button className="btn danger" type="button" onClick={() => askDeleteDebt(d)}>Өчүрүү</button>
+                          <button className="btn secondary" type="button" onClick={() => open({ type: "debt", item: d })}>{tr("Өзгөртүү")}</button>
+                          <button className="btn danger" type="button" onClick={() => askDeleteDebt(d)}>{tr("Өчүрүү")}</button>
                         </div>
                       </div>
                     )}
                   </section>
                 );
               })}
-              {!debts.length && <div className="empty">Карыз жазылган эмес.</div>}
+              {!debts.length && <div className="empty">{tr("Карыз жазылган эмес.")}</div>}
             </div>
           </>
         )}
@@ -493,28 +466,39 @@ export default function App() {
             <div className="group">
               <table className="tbl">
                 <tbody>
-                  <tr><td>Тендерлер</td><td>{tenders.length}</td></tr>
-                  <tr><td>Жалпы үлүш</td><td>{fmt(calc.totalShare)}</td></tr>
-                  <tr><td>Ачык үлүш</td><td>{fmt(calc.openShare)}</td></tr>
-                  <tr><td>Карыз</td><td>{fmt(calc.debt)}</td></tr>
-                  <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? "Жетпей жатат" : "Таза калдык"}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
+                  <tr><td>{tr("Тендерлер")}</td><td>{tenders.length}</td></tr>
+                  <tr><td>{tr("Жалпы үлүш")}</td><td>{fmt(calc.totalShare)}</td></tr>
+                  <tr><td>{tr("Ачык үлүш")}</td><td>{fmt(calc.openShare)}</td></tr>
+                  <tr><td>{tr("Карыз")}</td><td>{fmt(calc.debt)}</td></tr>
+                  <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? tr("Жетпей жатат") : tr("Таза калдык")}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
                 </tbody>
               </table>
-            </div>
-            <div className="group">
-              <button className="row" type="button" onClick={logout}><b>Аккаунттан чыгуу</b></button>
-              {canEdit && tenders.length + debts.length > 0 && (
-                <button className="row danger" type="button" onClick={askClear}><b>Бардык эсепти өчүрүү</b></button>
-              )}
             </div>
           </>
         )}
       </main>
 
-      <Dock items={NAV_ITEMS} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
+      <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} onSave={saveTender} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}
+      {sheet?.type === "settings" && (
+        <SettingsSheet
+          canClear={canEdit && tenders.length + debts.length > 0}
+          clearHint={tenders.length + debts.length ? tr("{t} тендер, {d} карыз", { t: tenders.length, d: debts.length }) : tr("Өчүрө турган жазуу жок")}
+          onPassword={() => open({ type: "password" })}
+          onClear={() => open({ type: "clear" })}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet?.type === "password" && <PasswordSheet onClose={closeSheet} />}
+      {sheet?.type === "clear" && (
+        <ClearSheet
+          text={tr("{t} тендер жана {d} карыз жазуусу биротоло өчөт. Аккаунтуңуз калат.", { t: tenders.length, d: debts.length })}
+          onClear={() => { update({ tenders: [], debts: [] }); closeSheet(); }}
+          onClose={closeSheet}
+        />
+      )}
       {sheet?.type === "confirm" && (
         <ConfirmSheet title={sheet.title} text={sheet.text} action={sheet.action} onClose={closeSheet} onConfirm={() => { sheet.run(); closeSheet(); }} />
       )}

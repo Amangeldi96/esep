@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddIcon, TabIcon } from "./icons";
 import { createGlass, LENS_BOX } from "./glass";
+import { tr } from "./i18n";
 
 const H = 62; // менюнун бийиктиги
 const GROW = 0.026;
@@ -185,7 +186,7 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
       <nav
         className="dock-pill glass"
         ref={pill}
-        aria-label="Мобилдик меню"
+        aria-label={tr("Мобилдик меню")}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={(e) => end(e, true)}
@@ -206,7 +207,7 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
         </span>
         <canvas className="lens-glass" ref={glassCanvas} aria-hidden="true" />
       </nav>
-      <button type="button" className={`dock-add glass ${adding ? "adding" : ""} ${lit ? "lit" : ""}`} ref={add} onClick={onAdd} onPointerDown={press} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={(e) => e.preventDefault()} disabled={!canAdd} aria-label={adding ? "Жабуу" : "Кошуу"} aria-expanded={adding}>
+      <button type="button" className={`dock-add glass ${adding ? "adding" : ""} ${lit ? "lit" : ""}`} ref={add} onClick={onAdd} onPointerDown={press} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={(e) => e.preventDefault()} disabled={!canAdd} aria-label={adding ? tr("Жабуу") : tr("Кошуу")} aria-expanded={adding}>
         <AddIcon />
       </button>
     </div>

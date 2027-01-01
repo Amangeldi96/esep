@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/calc.test.js"
+    "test": "node --test src/calc.test.js src/i18n.test.js"
   },
   "dependencies": {
     "firebase": "^10.14.1",

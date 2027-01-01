@@ -32,3 +32,15 @@ export const Chevron = () => (
     <path d="m6 9 6 6 6-6" />
   </svg>
 );
+
+export const GearIcon = () => (
+  <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor" stroke="currentColor" strokeWidth="1.300" strokeLinejoin="round" aria-hidden="true">
+    <path fillRule="evenodd" d="M9.89 4.39L10.21 1.55L13.79 1.55L14.11 4.39L15.89 5.13L18.12 3.34L20.66 5.88L18.87 8.11L19.61 9.89L22.45 10.21L22.45 13.79L19.61 14.11L18.87 15.89L20.66 18.12L18.12 20.66L15.89 18.87L14.11 19.61L13.79 22.45L10.21 22.45L9.89 19.61L8.11 18.87L5.88 20.66L3.34 18.12L5.13 15.89L4.39 14.11L1.55 13.79L1.55 10.21L4.39 9.89L5.13 8.11L3.34 5.88L5.88 3.34L8.11 5.13ZM12 8.400a3.600 3.600 0 1 0 0 7.200 3.600 3.600 0 0 0 0-7.200Z" />
+  </svg>
+);
+
+export const ExitIcon = () => (
+  <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.400" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10 3.500H7A3.500 3.500 0 0 0 3.500 7v10A3.500 3.500 0 0 0 7 20.500h3M15.500 7.500 20 12l-4.500 4.500M20 12H9.500" />
+  </svg>
+);

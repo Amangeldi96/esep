@@ -1,25 +1,26 @@
 import React, { useEffect, useState } from "react";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { auth } from "./firebase";
+import { tr } from "./i18n";
 
 function getAuthErrorMessage(code) {
   switch (code) {
     case "auth/invalid-email":
-      return "Email дареги туура эмес жазылды.";
+      return tr("Email дареги туура эмес жазылды.");
     case "auth/user-not-found":
     case "auth/wrong-password":
     case "auth/invalid-credential":
-      return "Email же сырсөз туура эмес.";
+      return tr("Email же сырсөз туура эмес.");
     case "auth/email-already-in-use":
-      return "Бул email менен аккаунт мурунтан эле бар.";
+      return tr("Бул email менен аккаунт мурунтан эле бар.");
     case "auth/weak-password":
-      return "Сырсөз кеминде 6 белгиден турушу керек.";
+      return tr("Сырсөз кеминде 6 белгиден турушу керек.");
     case "auth/too-many-requests":
-      return "Өтө көп аракет болду. Бир аздан кийин кайра кириңиз.";
+      return tr("Өтө көп аракет болду. Бир аздан кийин кайра кириңиз.");
     case "auth/network-request-failed":
-      return "Интернет байланышын текшериңиз.";
+      return tr("Интернет байланышын текшериңиз.");
     default:
-      return "Кирүү ишке ашкан жок. Кайра аракет кылып көрүңүз.";
+      return tr("Кирүү ишке ашкан жок. Кайра аракет кылып көрүңүз.");
   }
 }
 
@@ -90,17 +91,17 @@ export function AuthScreen({ onName }) {
       <div className="auth-stage">
         <Layers />
         <h1>ЭСЕП</h1>
-        <p>Тендер. Пайда. Көзөмөл.</p>
+        <p>{tr("Тендер. Пайда. Көзөмөл.")}</p>
       </div>
       <div className="auth-glass">
         <div className="auth-tabs">
-          <button type="button" aria-pressed={!joining} onClick={() => choose("login")}>Кирүү</button>
-          <button type="button" aria-pressed={joining} onClick={() => choose("register")}>Катталуу</button>
+          <button type="button" aria-pressed={!joining} onClick={() => choose("login")}>{tr("Кирүү")}</button>
+          <button type="button" aria-pressed={joining} onClick={() => choose("register")}>{tr("Катталуу")}</button>
         </div>
         <form onSubmit={submit}>
           {joining && (
             <label>
-              <span>Атыңыз</span>
+              <span>{tr("Атыңыз")}</span>
               <input id="a-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
             </label>
           )}
@@ -109,12 +110,12 @@ export function AuthScreen({ onName }) {
             <input id="a-email" type="email" autoComplete="email" placeholder="example@mail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
           <label>
-            <span>Сырсөз</span>
-            <input id="a-pass" type="password" autoComplete={joining ? "new-password" : "current-password"} placeholder="Кеминде 6 белги" value={pass} onChange={(e) => setPass(e.target.value)} required />
+            <span>{tr("Сырсөз")}</span>
+            <input id="a-pass" type="password" autoComplete={joining ? "new-password" : "current-password"} placeholder={tr("Кеминде 6 белги")} value={pass} onChange={(e) => setPass(e.target.value)} required />
           </label>
           {error && <div className="auth-error" role="alert">{error}</div>}
           <button className="auth-go" type="submit" disabled={busy}>
-            {busy ? "Күтө туруңуз..." : joining ? "Аккаунт түзүү" : "Кирүү"}
+            {busy ? tr("Күтө туруңуз...") : joining ? tr("Аккаунт түзүү") : tr("Кирүү")}
           </button>
         </form>
       </div>
