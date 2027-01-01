@@ -1,7 +1,6 @@
 import React, { useState } from "react";
-import { FAILED, fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, STATUSES, statusOf } from "./calc";
+import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
-import { StatusFold } from "./fields";
 import { Files } from "./Files";
 import { BackIcon, CheckIcon, Chevron, NoIcon } from "./icons";
 import { dayText, tenderDay } from "./dates";
@@ -51,6 +50,7 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
       <div className="group">
         <table className="tbl">
           <tbody>
+            <tr><td>{tr("Абалы")}</td><td className={failed ? "status bad" : "status"}>{tr(statusOf(t))}</td></tr>
             {tenderDay(t) && <tr><td>{tr("Качан болгон")}</td><td>{dayText(getLang(), tenderDay(t))}</td></tr>}
             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
             {!failed && <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>}
@@ -93,24 +93,11 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
         onDelete={onDeleteFile}
       />
 
-      {canEdit ? (
-        <>
-          <div className="group">
-            <StatusFold
-              bad={FAILED}
-              label={tr("Абалы")}
-              value={statusOf(t)}
-              onChange={(status) => onPatch({ status })}
-              options={STATUSES.map((id) => ({ id, label: tr(id) }))}
-            />
-          </div>
-          <div className="page-actions">
-            <button className="btn primary" type="button" onClick={onEdit}>{tr("Өзгөртүү")}</button>
-            <button className="btn danger" type="button" onClick={onDelete}>{tr("Өчүрүү")}</button>
-          </div>
-        </>
-      ) : (
-        <p className="group-note">{tr(statusOf(t))}</p>
+      {canEdit && (
+        <div className="page-actions">
+          <button className="btn primary" type="button" onClick={onEdit}>{tr("Өзгөртүү")}</button>
+          <button className="btn danger" type="button" onClick={onDelete}>{tr("Өчүрүү")}</button>
+        </div>
       )}
       {asking && (
         <GuaranteeSheet

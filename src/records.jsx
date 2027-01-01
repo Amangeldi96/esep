@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { FAILED, GUARANTEES, parseMoney, parsePercent, shareRate, STATUSES, statusOf } from "./calc";
+import { GUARANTEES, parseMoney, parsePercent, shareRate, STATUSES, statusOf } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, tenderDay, todayIso } from "./dates";
-import { Field, MoneyCheck, MoneyField, StatusFold, useFieldError } from "./fields";
+import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
 import { FolderPicker } from "./folders";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
@@ -122,8 +122,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
             error={error.of(`t-${g.id}`)}
           />
         ))}
-        <StatusFold
-          bad={FAILED}
+        <Segmented
           label={tr("Абалы")}
           value={status}
           onChange={setStatus}
