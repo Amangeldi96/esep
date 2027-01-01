@@ -17,30 +17,39 @@ const FolderArt = ({ full }) => (
   </svg>
 );
 
-/** Папкалардын торчосу. list — calc.list, name "" — папкасыз тендерлер. */
+// Капталы жана алдыңкы бети. Папканын түсү анын катар санынан чыгат.
+const COLORS = [
+  ["#1d3c9f", "#2f55d4"], ["#0b5c46", "#137a5d"], ["#8a3a0c", "#b04e14"],
+  ["#55239b", "#7235c9"], ["#8c1846", "#b8245f"], ["#0a5568", "#10738c"]
+];
+const LOOSE = ["#55535f", "#74717f"];
+
+/** Папкалар, эки катар карточка. list — calc.list, name "" — папкасыз тендерлер. */
 export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
   const loose = list.some((x) => inFolder(x.t, ""));
   const tiles = [...names, ...(loose ? [""] : [])];
   return (
     <div className="folders">
-      {canAdd && (
-        <button type="button" className="folder folder-add" onClick={onAdd}>
-          <span className="folder-art"><FolderArt /><i><PlusIcon /></i></span>
-          <b>{tr("Папка кошуу")}</b>
-        </button>
-      )}
-      {tiles.map((name) => {
+      {tiles.map((name, i) => {
         const inside = list.filter((x) => inFolder(x.t, name));
         const share = inside.reduce((s, x) => s + x.share30, 0);
+        const [back, front] = name ? COLORS[i % COLORS.length] : LOOSE;
         return (
-          <button type="button" key={name || "-"} className={`folder ${name ? "" : "loose"}`} onClick={() => onOpen(name)}>
-            <span className="folder-art"><FolderArt full={inside.length > 0} /></span>
-            <b>{name || tr("Папкасыз")}</b>
-            <small>{inside.length ? tr("{n} тендер", { n: inside.length }) : tr("Бош")}</small>
-            {inside.length > 0 && <small className="share">{fmt(share)}</small>}
+          <button type="button" key={name || "-"} className="folder" style={{ "--back": back, "--front": front }} onClick={() => onOpen(name)}>
+            <FolderArt full={inside.length > 0} />
+            <span>
+              <b>{name || tr("Папкасыз")}</b>
+              <small>{inside.length ? fmt(share) : tr("Бош")}</small>
+            </span>
           </button>
         );
       })}
+      {canAdd && (
+        <button type="button" className="folder folder-add" onClick={onAdd}>
+          <PlusIcon />
+          <b>{tr("Папка кошуу")}</b>
+        </button>
+      )}
     </div>
   );
 }
