@@ -12,7 +12,7 @@ import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
 import { FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
-import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, PencilIcon, PlusIcon, TabIcon, TrashIcon } from "./icons";
+import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, PencilIcon, TabIcon, TrashIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
 
 const NAV_ITEMS = [
@@ -384,10 +384,7 @@ export default function App() {
                   </section>
                 );
               })}
-              {!shown.length && <div className="empty">{tr("Папка бош. Ылдыйдан тендер кошуңуз.")}</div>}
-              {canEdit && (
-                <button className="row add-row" type="button" onClick={() => open({ type: "tender" })}><PlusIcon />{tr("Тендер кошуу")}</button>
-              )}
+              {!shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
             </div>}
             {shown.some((x) => x.t.closedInCash) && <p className="foot-note">{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</p>}
           </>

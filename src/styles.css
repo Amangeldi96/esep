@@ -151,8 +151,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .folder-tools { flex: none; align-self: flex-start; display: flex; margin-right: -8px; }
 .folder-tools button { width: 44px; height: 48px; display: grid; place-items: center; color: var(--blue); }
 .folder-tools .danger { color: var(--red); }
-.add-row { justify-content: center; gap: 8px; min-height: 54px; color: var(--blue); font-size: 16px; font-weight: 700; }
-.add-row svg { width: 18px; height: 18px; }
 
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks button { max-width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: var(--ground); font-size: 15px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
