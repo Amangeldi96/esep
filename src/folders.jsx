@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { fmt } from "./calc";
+import { fmt, isFailed } from "./calc";
 import { Field, useFieldError } from "./fields";
 import { inFolder, sameName } from "./folderList";
 import { PlusIcon, TrashIcon } from "./icons";
@@ -31,7 +31,7 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
   return (
     <div className="folders">
       {tiles.map((name, i) => {
-        const inside = list.filter((x) => inFolder(x.t, name));
+        const inside = list.filter((x) => inFolder(x.t, name) && !isFailed(x.t));
         const share = inside.reduce((s, x) => s + x.share30, 0);
         const [back, front] = name ? COLORS[i % COLORS.length] : LOOSE;
         return (

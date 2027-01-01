@@ -211,6 +211,7 @@ export default function App() {
     const next = old ? tenders.map((t) => (t.num === old.num ? { ...rec, ...(t.files && { files: t.files }) } : t)) : [...tenders, rec];
     update({ tenders: next, folders: folderNames(folders, next) });
     if (tab === "tenders") setFolder(rec.company);
+    if (!old) setOnlyFailed(isFailed(rec)); // жаңысы кошулган жеринде дароо көрүнсүн
     if (old && openId === `t${old.num}`) setOpenId(`t${rec.num}`);
     closeSheet();
   };
@@ -290,8 +291,10 @@ export default function App() {
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
   const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
+  // Ишке ашпагандары жалпы тизмелерде көрүнбөйт, папканын 🚫 баскычында өзүнчө турат.
+  const active = calc.list.filter((x) => !isFailed(x.t));
   const failedCount = shown.filter((x) => isFailed(x.t)).length;
-  const visible = onlyFailed ? shown.filter((x) => isFailed(x.t)) : shown;
+  const visible = shown.filter((x) => isFailed(x.t) === onlyFailed);
   const openTender = shown.find((x) => `t${x.t.num}` === openId);
   const loading = ledger.load === "loading";
 
@@ -336,13 +339,13 @@ export default function App() {
               <section>
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
                 <div className="group">
-                  {calc.list.slice(0, 3).map(({ t, share30 }) => (
+                  {active.slice(0, 3).map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
                       <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(statusOf(t))].filter(Boolean).join(", ")}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
                   ))}
-                  {!tenders.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
+                  {!active.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
               <section>
@@ -378,16 +381,18 @@ export default function App() {
               <>
                 <div className="page-head">
                   <h1>{tr("Тендерлер")}</h1>
-                  <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: tenders.length, sum: fmt(calc.totalShare) })}</p>
+                  <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: active.length, sum: fmt(calc.totalShare) })}</p>
                 </div>
                 <FolderGrid names={names} list={calc.list} canAdd={canEdit} onAdd={() => open({ type: "folder" })} onOpen={openFolder} />
               </>
             ) : (
               <div className="folder-head">
-                <button type="button" className="round glass" aria-label={tr("Папкаларга кайтуу")} onClick={() => openFolder(null)}><BackIcon /></button>
+                <button type="button" className="round glass" aria-label={onlyFailed ? tr("Артка") : tr("Папкаларга кайтуу")} onClick={() => (onlyFailed ? setOnlyFailed(false) : openFolder(null))}><BackIcon /></button>
                 <div className="page-head">
                   <h1>{folder || tr("Папкасыз")}</h1>
-                  <p>{shown.length ? tr("{n} тендер, {sum}", { n: shown.length, sum: fmt(shown.reduce((sum, x) => sum + x.share30, 0)) }) : tr("Бош")}</p>
+                  <p>{onlyFailed
+                    ? tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })
+                    : visible.length ? tr("{n} тендер, {sum}", { n: visible.length, sum: fmt(visible.reduce((sum, x) => sum + x.share30, 0)) }) : tr("Бош")}</p>
                 </div>
                 <div className="folder-tools">
                   <button type="button" className="danger" aria-pressed={onlyFailed} aria-label={tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })} onClick={() => setOnlyFailed(!onlyFailed)}>
@@ -420,7 +425,7 @@ export default function App() {
                   </div>
                 ))}
                 {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
-                {!onlyFailed && !shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
+                {!onlyFailed && !visible.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
               </div>
             )}
           </>
@@ -470,7 +475,7 @@ export default function App() {
             <div className="group">
               <table className="tbl">
                 <tbody>
-                  <tr><td>{tr("Тендерлер")}</td><td>{tenders.length}</td></tr>
+                  <tr><td>{tr("Тендерлер")}</td><td>{active.length}</td></tr>
                   <tr><td>{tr("Жалпы үлүш")}</td><td>{fmt(calc.totalShare)}</td></tr>
                   <tr><td>{tr("Ачык үлүш")}</td><td>{fmt(calc.openShare)}</td></tr>
                   <tr><td>{tr("Карыз")}</td><td>{fmt(calc.debt)}</td></tr>
