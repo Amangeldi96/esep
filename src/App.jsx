@@ -6,6 +6,7 @@ import { useLedger } from "./useLedger";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { CopyButton } from "./CopyButton";
 import { Sheet } from "./Sheet";
 import { BrandLogo, Chevron, ExitIcon, GearIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
@@ -40,49 +41,81 @@ function MoneyField({ id, label, value, onChange, placeholder, required }) {
   );
 }
 
+// num — программанын ичиндеги катар саны, code — сайттагы узун номери (саптар катары сакталат).
+const digits = (text) => String(text ?? "").replace(/\D/g, "");
+const tenderName = (t) => t.code || tr("{n}-тендер", { n: t.num });
+const tenderAbout = (t) => [t.company, t.goods].filter(Boolean).join(", ");
+
 function TenderSheet({ tender, tenders, onSave, onClose }) {
-  const [num, setNum] = useState(tender ? String(tender.num) : String(Math.max(0, ...tenders.map((t) => t.num)) + 1));
+  const [code, setCode] = useState(tender?.code ?? "");
+  const [company, setCompany] = useState(tender?.company ?? "");
+  const [goods, setGoods] = useState(tender?.goods ?? "");
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
   const [won, setWon] = useState(tender ? String(tender.won).replace(".", ",") : "");
   const [expense, setExpense] = useState(tender?.expense ? String(tender.expense).replace(".", ",") : "");
   const [status, setStatus] = useState(tender?.status === DELIVERED ? DELIVERED : DELIVERING);
   const [error, setError] = useState("");
 
+  const companies = [...new Set(tenders.map((t) => t.company).filter(Boolean))];
+
   const submit = (e) => {
     e.preventDefault();
-    const n = /^\d+$/.test(num.trim()) ? Number(num) : 0;
+    const clean = digits(code);
     const taxRate = parsePercent(tax || "0");
     const wonSum = parseMoney(won);
     const expenseSum = expense.trim() ? parseMoney(expense) : 0;
-    if (!n) return setError(tr("Тендердин номерин бүтүн сан менен жазыңыз."));
-    if (n !== tender?.num && tenders.some((t) => t.num === n)) return setError(tr("{n}-тендер мурунтан эле бар. Башка номер жазыңыз.", { n }));
+    // Номери жок эски тендерди оңдогондо номер талап кылынбайт.
+    if (!clean && (!tender || tender.code || code.trim())) return setError(tr("Тендердин номерин цифра менен жазыңыз."));
+    if (clean.length > 30) return setError(tr("Номер өтө узун. Текшериңиз."));
+    if (clean && tenders.some((t) => t.code === clean && t.num !== tender?.num)) return setError(tr("Бул номердеги тендер мурунтан эле бар."));
     if (!(taxRate >= 0 && taxRate <= 100)) return setError(tr("Салык 0дөн 100гө чейин болушу керек."));
     if (!(wonSum > 0)) return setError(tr("Уткан сумманы текшериңиз."));
     if (Number.isNaN(expenseSum)) return setError(tr("Чыгымды текшериңиз."));
-    onSave({ ...tender, num: n, taxRate, won: wonSum, expense: expenseSum, status, closedInCash: tender?.closedInCash ?? false });
+    onSave({
+      ...tender,
+      num: tender?.num ?? Math.max(0, ...tenders.map((t) => t.num)) + 1,
+      code: clean,
+      company: company.trim(),
+      goods: goods.trim(),
+      taxRate,
+      won: wonSum,
+      expense: expenseSum,
+      status,
+      closedInCash: tender?.closedInCash ?? false
+    });
   };
 
   return (
-    <Sheet title={tender ? tr("{n}-тендерди өзгөртүү", { n: tender.num }) : tr("Тендер кошуу")} onClose={onClose}>
+    <Sheet title={tender ? tr("Тендерди өзгөртүү") : tr("Тендер кошуу")} onClose={onClose}>
       <form onSubmit={submit} className="form">
-        <div className="row-2">
-          <div className="field">
-            <label htmlFor="t-num">{tr("Номери")}</label>
-            <input id="t-num" type="text" inputMode="numeric" value={num} onChange={(e) => setNum(e.target.value)} required />
-          </div>
+        <div className="field">
+          <label htmlFor="t-num">{tr("Тендердин номери")}</label>
+          <input id="t-num" className="code" type="text" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(digits(e.target.value))} placeholder="26122231270149" required={!tender || Boolean(tender.code)} />
+          {code && <span className="field-hint">{tr("{n} цифра", { n: code.length })}</span>}
+        </div>
+        <div className="field">
+          <label htmlFor="t-company">{tr("Кайсы компания менен")}</label>
+          <input id="t-company" type="text" autoComplete="off" list="companies" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={tr("Компаниянын аты")} />
+          <datalist id="companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
+        </div>
+        <div className="field">
+          <label htmlFor="t-goods">{tr("Кандай товар жеткирилет")}</label>
+          <input id="t-goods" type="text" autoComplete="off" value={goods} onChange={(e) => setGoods(e.target.value)} placeholder={tr("Мисалы: кеңсе эмереги")} />
+        </div>
+        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" required />
+        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" />
+        <div className="row-2 tax-status">
           <div className="field">
             <label htmlFor="t-tax">{tr("Салык, %")}</label>
             <input id="t-tax" type="text" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} />
           </div>
-        </div>
-        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" required />
-        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" />
-        <div className="field">
-          <label htmlFor="t-status">{tr("Абалы")}</label>
-          <select id="t-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value={DELIVERING}>{tr(DELIVERING)}</option>
-            <option value={DELIVERED}>{tr(DELIVERED)}</option>
-          </select>
+          <div className="field">
+            <label htmlFor="t-status">{tr("Абалы")}</label>
+            <select id="t-status" value={status} onChange={(e) => setStatus(e.target.value)}>
+              <option value={DELIVERING}>{tr(DELIVERING)}</option>
+              <option value={DELIVERED}>{tr(DELIVERED)}</option>
+            </select>
+          </div>
         </div>
         {error && <div className="form-error" role="alert">{error}</div>}
         <div className="sheet-actions">
@@ -277,8 +310,8 @@ export default function App() {
 
   const askDeleteTender = (t) => open({
     type: "confirm",
-    title: tr("{n}-тендерди өчүрөсүзбү?", { n: t.num }),
-    text: tr("Анын үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт."),
+    title: tr("Тендерди өчүрөсүзбү?"),
+    text: tr("«{name}»: үлүшү эсептен чыгат. Кайра калыбына келтирүүгө болбойт.", { name: tenderName(t) }),
     action: tr("Өчүрүү"),
     run: () => update({ tenders: tenders.filter((x) => x.num !== t.num) })
   });
@@ -346,7 +379,7 @@ export default function App() {
                 <div className="group">
                   {calc.list.slice(-3).reverse().map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => { goTo("tenders"); setOpenId(`t${t.num}`); }}>
-                      <span><b>{tr("{n}-тендер", { n: t.num })}</b><small>{tr(t.status || DELIVERING)}</small></span>
+                      <span><b className="code">{tenderName(t)}</b><small>{tenderAbout(t) || tr(t.status || DELIVERING)}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
                   ))}
@@ -381,15 +414,26 @@ export default function App() {
                 const delivered = t.status === DELIVERED;
                 return (
                   <section key={t.num} className={`acc-item ${isOpen ? "open" : ""}`}>
-                    <button className="row" type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : `t${t.num}`)}>
-                      <span><b>{tr("{n}-тендер", { n: t.num })}</b><small>{tr(delivered ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small></span>
-                      <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
-                      <Chevron />
-                    </button>
+                    <div className="tender-row">
+                      <div className="tender-code">
+                        <button type="button" className="row-hit code" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : `t${t.num}`)}>{tenderName(t)}</button>
+                        {t.code && <CopyButton text={t.code} />}
+                        <Chevron />
+                      </div>
+                      <div className="tender-info">
+                        <span>
+                          {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
+                          <small>{tr(delivered ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
+                        </span>
+                        <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
+                      </div>
+                    </div>
                     {isOpen && (
                       <div className="acc-body">
                         <table className="tbl">
                           <tbody>
+                            {t.company && <tr className="about"><td>{tr("Компания")}</td><td>{t.company}</td></tr>}
+                            {t.goods && <tr className="about"><td>{tr("Товар")}</td><td>{t.goods}</td></tr>}
                             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
                             <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
                             <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>
