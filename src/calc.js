@@ -86,6 +86,8 @@ export function calcTender(t) {
   return { tax, afterTax, profit, share, rest };
 }
 
+export const sumOf = (items, key) => round2(items.reduce((sum, x) => sum + x[key], 0));
+
 /** separate — пайдасы өзүнчө эсептелген папкалар: алардын үлүшү жалпы эсепке жана карызга кошулбайт. */
 export function summarize(tenders, debts, separate = []) {
   const list = tendersByDay(tenders).map((t) => {

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { fmt, isFailed } from "./calc";
+import { fmt, isFailed, sumOf } from "./calc";
 import { Field, Switch, useFieldError } from "./fields";
 import { inFolder, isSeparate, sameName } from "./folderList";
-import { PlusIcon, TrashIcon } from "./icons";
+import { Chevron, PlusIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
 
@@ -55,6 +55,32 @@ export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   );
 }
 
+/** Башкы бетте: пайдасы өзүнчө эсептелген ар бир папка. list — ишке ашпаганы жок тизме. */
+export function ApartFolders({ names, separate, list, onOpen }) {
+  const shown = names.map((name, i) => ({ name, i })).filter((x) => isSeparate(separate, x.name));
+  if (!shown.length) return null;
+  return (
+    <section>
+      <h2 className="group-title">{tr("Өзүнчө эсептелген пайда")}</h2>
+      <div className="apart-list">
+        {shown.map(({ name, i }) => {
+          const inside = list.filter((x) => inFolder(x.t, name));
+          const [back, front] = COLORS[i % COLORS.length];
+          return (
+            <button type="button" key={name} className="apart-card" style={{ "--back": back, "--front": front }} onClick={() => onOpen(name)}>
+              <span className="apart-name"><FolderArt full={inside.length > 0} /><b>{name}</b><Chevron /></span>
+              <span className="apart-sums">
+                <span><small>{tr("Папканын пайдасы")}</small><b>{fmt(sumOf(inside, "profit"))}</b></span>
+                <span><small>{tr("Үлүшүңүз")}</small><b className="mine">{fmt(sumOf(inside, "share"))}</b></span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
 /** Папка түзүү же атын өзгөртүү. */
 export function FolderSheet({ name: old, names, separate, onSave, onDelete, onClose }) {
   const [name, setName] = useState(old ?? "");
@@ -86,7 +112,7 @@ export function FolderSheet({ name: old, names, separate, onSave, onDelete, onCl
 }
 
 /** Тендер кошуп жатканда папканы тандоо; жаңысын ошол жерден эле түзсө болот. */
-export function FolderPicker({ names, value, onChange }) {
+export function FolderPicker({ names, value, onChange, error }) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
   const shown = value && !names.some((n) => sameName(n, value)) ? [...names, value] : names;
@@ -101,7 +127,7 @@ export function FolderPicker({ names, value, onChange }) {
   return (
     <div className="field">
       <span className="field-name">{tr("Папка (компания)")}</span>
-      <div className="picks" role="group" aria-label={tr("Папка (компания)")}>
+      <div className={`picks ${error ? "wrong" : ""}`} id="t-company" tabIndex={-1} role="group" aria-label={tr("Папка (компания)")}>
         {shown.map((n) => (
           <button key={n} type="button" aria-pressed={sameName(n, value)} onClick={() => onChange(sameName(n, value) ? "" : n)}>{n}</button>
         ))}
@@ -128,6 +154,7 @@ export function FolderPicker({ names, value, onChange }) {
           <button type="button" className="btn primary" onPointerDown={(e) => e.preventDefault()} onClick={accept}>{tr("Кошуу")}</button>
         </div>
       )}
+      {error && <span className="field-hint bad" role="alert">{error}</span>}
     </div>
   );
 }

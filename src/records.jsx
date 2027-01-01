@@ -57,6 +57,8 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
         : tr("Номер ашыкча узун: {n} цифра, {all} болушу керек.", counts));
     }
     if (code && tenders.some((t) => t.code === code && t.num !== tender?.num)) return error.fail("t-num", tr("Бул номердеги тендер мурунтан эле бар."));
+    // Мурда папкасыз калган эски тендерди ошол бойдон оңдосо болот.
+    if (!company.trim() && (!tender || tender.company)) return error.fail("t-company", tr("Компанияны тандаңыз же жаңысын кошуңуз."));
     if (!(wonSum > 0)) return error.fail("t-won", tr("Уткан сумманы жазыңыз."));
     if (Number.isNaN(expenseSum)) return error.fail("t-exp", tr("Чыгымды текшериңиз."));
     if (!(taxRate >= 0 && taxRate <= 100)) return error.fail("t-tax", tr("Салык 0дөн 100гө чейин болушу керек."));
@@ -99,7 +101,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
           hint={code ? tr("{n} / {all} цифра", { n: code.length, all: CODE_LENGTH }) : ""}
           hintClass={code.length === CODE_LENGTH ? "good" : code.length > CODE_LENGTH ? "bad" : ""}
         />
-        <FolderPicker names={folders} value={company} onChange={setCompany} />
+        <FolderPicker names={folders} value={company} onChange={(name) => { setCompany(name); error.clear(); }} error={error.of("t-company")} />
         <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={goods} onChange={setGoods} placeholder={tr("Мисалы: кеңсе эмереги")} />
         <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
         <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" error={error.of("t-won")} />

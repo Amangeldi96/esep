@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { fmt, isFailed, statusOf, summarize } from "./calc";
+import { fmt, isFailed, statusOf, sumOf, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
@@ -14,7 +14,7 @@ import { dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
-import { FolderGrid, FolderSheet } from "./folders";
+import { ApartFolders, FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
@@ -27,8 +27,6 @@ const NAV_ITEMS = [
 ];
 
 const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
-const sumOf = (items, key) => items.reduce((sum, x) => sum + x[key], 0);
-
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
@@ -124,25 +122,22 @@ function Notices({ ledger, stale }) {
   );
 }
 
+/** Башкы эсеп: үлүштүн канчасы карызга кетет, канчасы калат. */
 function Balance({ calc }) {
-  const top = Math.max(calc.totalShare, calc.debt, 1);
+  const short = calc.left < 0;
+  const owed = calc.totalShare > 0 ? Math.min(100, (calc.debt / calc.totalShare) * 100) : calc.debt > 0 ? 100 : 0;
   return (
-    <section className="balance">
-      <h1>{calc.left < 0 ? tr("Карызды жабууга жетпейт") : tr("Таза калдык")}</h1>
-      <div className={`balance-sum ${calc.left < 0 ? "minus" : ""}`}>{fmt(Math.abs(calc.left))}</div>
-      <dl className="scale">
-        <div>
-          <dt>{tr("Жалпы үлүш")}</dt>
-          <dd>{fmt(calc.totalShare)}</dd>
-          <span className="bar"><i className="share" style={{ width: `${(calc.totalShare / top) * 100}%` }} /></span>
-        </div>
-        <div>
-          <dt>{tr("Карыз")}</dt>
-          <dd>{fmt(calc.debt)}</dd>
-          <span className="bar"><i className="owed" style={{ width: `${(calc.debt / top) * 100}%` }} /></span>
-        </div>
+    <section className={`hero ${short ? "short" : ""}`}>
+      <svg className="hero-mark" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M20 5 34 12.500 20 20 6 12.500Z" /><path d="M6 19.500 20 27l14-7.500-4.500-2.500L20 22l-9.500-5Z" /><path d="M6 26.500 20 34l14-7.500-4.500-2.500L20 29l-9.500-5Z" />
+      </svg>
+      <h1>{short ? tr("Карызды жабууга жетпейт") : tr("Таза калдык")}</h1>
+      <div className="balance-sum">{fmt(Math.abs(calc.left))}</div>
+      <div className="hero-bar" aria-hidden="true"><i style={{ width: `${owed}%` }} /></div>
+      <dl>
+        <div><dt>{tr("Жалпы үлүш")}</dt><dd>{fmt(calc.totalShare)}</dd></div>
+        <div className="owed"><dt>{tr("Карыз")}</dt><dd>{fmt(calc.debt)}</dd></div>
       </dl>
-      {calc.apartShare > 0 && <p className="apart-line"><span>{tr("Өзүнчө папкалардын үлүшү")}</span><b>{fmt(calc.apartShare)}</b></p>}
     </section>
   );
 }
@@ -350,6 +345,7 @@ export default function App() {
         {!loading && tab === "overview" && (
           <>
             <Balance calc={calc} />
+            <ApartFolders names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
             <div className="two-col">
               <section>
                 <h2 className="group-title">{tr("Акыркы тендерлер")}</h2>
@@ -504,7 +500,7 @@ export default function App() {
                 <tbody>
                   <tr><td>{tr("Тендерлер")}</td><td>{active.length}</td></tr>
                   <tr><td>{tr("Жалпы үлүш")}</td><td>{fmt(calc.totalShare)}</td></tr>
-                  {calc.apartShare > 0 && <tr><td>{tr("Өзүнчө папкалардын үлүшү")}</td><td>{fmt(calc.apartShare)}</td></tr>}
+                  {calc.apartShare > 0 && <tr><td>{tr("Өзүнчө эсептелген үлүш")}</td><td>{fmt(calc.apartShare)}</td></tr>}
                   <tr><td>{tr("Карыз")}</td><td>{fmt(calc.debt)}</td></tr>
                   <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? tr("Жетпей жатат") : tr("Таза калдык")}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
                 </tbody>
