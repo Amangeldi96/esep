@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { DELIVERED, DELIVERING, parseMoney, parsePercent } from "./calc";
+import { DateField } from "./DateField";
+import { debtDay, todayIso } from "./dates";
 import { Field, MoneyField, Segmented, SuggestField, useFieldError } from "./fields";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
@@ -99,21 +101,23 @@ export function TenderSheet({ tender, tenders, onSave, onClose }) {
 export function DebtSheet({ debt, onSave, onClose }) {
   const [amount, setAmount] = useState(editable(debt?.amount));
   const [reason, setReason] = useState(debt?.label ?? "");
+  const [day, setDay] = useState(debt ? debtDay(debt) : todayIso());
   const error = useFieldError();
 
   const submit = (e) => {
     e.preventDefault();
     const sum = parseMoney(amount);
     if (!(sum > 0)) return error.fail("d-sum", tr("Карыздын суммасын жазыңыз."));
-    if (!reason.trim()) return error.fail("d-why", tr("Себебин же күнүн жазыңыз."));
-    onSave({ amount: sum, label: reason.trim() });
+    if (!reason.trim()) return error.fail("d-why", tr("Карыздын себебин жазыңыз."));
+    onSave({ amount: sum, label: reason.trim(), day });
   };
 
   return (
     <Sheet title={debt ? tr("Карызды өзгөртүү") : tr("Карыз кошуу")} onClose={onClose}>
       <form onSubmit={submit} onInput={error.clear} className="form" noValidate>
         <MoneyField id="d-sum" label={tr("Сумма")} value={amount} onChange={setAmount} placeholder="20 000" error={error.of("d-sum")} />
-        <Field id="d-why" label={tr("Себеби же күнү")} value={reason} onChange={setReason} placeholder={tr("Мисалы: 25-декабрь")} error={error.of("d-why")} />
+        <Field id="d-why" label={tr("Себеби")} value={reason} onChange={setReason} placeholder={tr("Мисалы: азык-түлүк")} error={error.of("d-why")} />
+        <DateField id="d-day" label={tr("Күнү")} value={day} onChange={setDay} />
         <Actions onClose={onClose} />
       </form>
     </Sheet>

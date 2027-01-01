@@ -7,6 +7,7 @@ import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
 import { CopyButton } from "./CopyButton";
+import { byDay, dayText, debtDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { Sheet } from "./Sheet";
 import { BrandLogo, Chevron, ExitIcon, GearIcon, TabIcon } from "./icons";
@@ -19,13 +20,8 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
-const nowDateLabel = () => {
-  try {
-    return new Date().toLocaleString(getLang() === "ru" ? "ru-RU" : "ky-KG", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
-  } catch {
-    return new Date().toISOString().slice(0, 16).replace("T", " ");
-  }
-};
+// Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
+const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
 function ConfirmSheet({ title, text, action, onConfirm, onClose }) {
   return (
@@ -172,7 +168,7 @@ export default function App() {
     update({
       debts: old
         ? debts.map((d) => (d.id === old.id ? { ...d, ...rec } : d))
-        : [...debts, { id: `d_${Date.now()}`, date: nowDateLabel(), isBase: false, ...rec }]
+        : [...debts, { id: `d_${Date.now()}`, date: "", isBase: false, ...rec }]
     });
     closeSheet();
   };
@@ -258,9 +254,9 @@ export default function App() {
               <section>
                 <h2 className="group-title">{tr("Акыркы карыздар")}</h2>
                 <div className="group">
-                  {debts.slice(-3).reverse().map((d) => (
+                  {byDay(debts).slice(-3).reverse().map((d) => (
                     <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
-                      <span><b>{d.label}</b>{d.date && <small>{d.date}</small>}</span>
+                      <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
                       <span className="sum">{fmt(d.amount)}</span>
                     </button>
                   ))}
@@ -342,12 +338,12 @@ export default function App() {
               <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, ачык үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
             </div>
             <div className="group">
-              {debts.map((d) => {
+              {byDay(debts).map((d) => {
                 const isOpen = openId === d.id;
                 return (
                   <section key={d.id} className={`acc-item ${isOpen ? "open" : ""}`}>
                     <button className="row" type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : d.id)}>
-                      <span><b>{d.label}</b>{(d.date || d.isBase) && <small>{d.date || tr("Баштапкы")}</small>}</span>
+                      <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
                       <span className="sum">{fmt(d.amount)}</span>
                       <Chevron />
                     </button>

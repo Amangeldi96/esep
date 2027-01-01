@@ -59,3 +59,4 @@ export const EyeIcon = ({ off }) => (
 );
 export const CopyIcon = () => <Line><rect x="8.500" y="8.500" width="12.500" height="12.500" rx="3.500" /><path d="M15.500 5.500A2.500 2.500 0 0 0 13 3H6a3 3 0 0 0-3 3v7a2.500 2.500 0 0 0 2.500 2.500" /></Line>;
 export const CheckIcon = () => <Line><path d="m4.500 12.500 5 5 10-11" /></Line>;
+export const CalendarIcon = () => <Line><rect x="3" y="4.500" width="18" height="16.500" rx="4.500" /><path d="M3.500 10h17M8 2.500v4M16 2.500v4" /></Line>;
