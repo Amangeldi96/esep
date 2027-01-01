@@ -29,9 +29,6 @@ const paintOf = (names, name) => {
   return { "--back": back, "--front": front };
 };
 
-/** Тендердин сабындагы кичинекей папка, өз папкасынын түсүндө. */
-export const FolderMark = ({ names, name }) => <i className="mark" style={paintOf(names, name)} aria-hidden="true"><FolderArt full /></i>;
-
 /** Папкалар, эки катар карточка. list — calc.list, name "" — папкасыз тендерлер. */
 export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   const loose = list.some((x) => inFolder(x.t, ""));

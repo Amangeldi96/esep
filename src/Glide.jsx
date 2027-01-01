@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { createGlass, TOGGLE } from "./glass";
+import { drawClearLens } from "./clearLens";
+import { createGlass } from "./glass";
 import { clamp, mix, reduced, spring } from "./motion";
 
 const H = 52; // тилкенин бийиктиги
@@ -194,9 +195,9 @@ const ON = [101, 196, 102];
 const paperUnder = (el) => {
   for (let e = el.parentElement; e; e = e.parentElement) {
     const color = getComputedStyle(e).backgroundColor;
-    if (color && !/^(transparent|rgba\(.*, 0\))$/.test(color)) return color;
+    if (color && !/^(transparent|rgba\(.*, 0\))$/.test(color)) return color.match(/[\d.]+/g).slice(0, 3).map(Number);
   }
-  return "#fff";
+  return [255, 255, 255];
 };
 
 /** Которгуч: басканда тунук айнек болуп көтөрүлөт, басса да, сүйрөсө да которулат. */
@@ -204,10 +205,9 @@ export function GlassToggle({ label, checked, onChange }) {
   const track = useRef(null);
   const knob = useRef(null);
   const canvas = useRef(null);
-  const glass = useRef(undefined);
   const drag = useRef(null);
   const skipClick = useRef(false);
-  const m = useRef({ k: [checked ? 1 : 0, 0], p: [0, 0], tone: checked ? 1 : 0, to: checked ? 1 : 0, held: false, paper: "#fff", raf: 0, last: 0 }).current;
+  const m = useRef({ k: [checked ? 1 : 0, 0], p: [0, 0], tone: checked ? 1 : 0, to: checked ? 1 : 0, held: false, paper: [255, 255, 255], raf: 0, last: 0 }).current;
 
   const paint = () => {
     const p = clamp(m.p[0], -0.1, 1.12);
@@ -217,19 +217,15 @@ export function GlassToggle({ label, checked, onChange }) {
     const w = mix(KNOB.w, DROP.w, p) + pull;
     const h = mix(KNOB.h, DROP.h, p) - pull * 0.4;
     const x = FROM + TRAVEL * k + (k - 0.5) * 11 * near;
-    const color = `rgb(${OFF.map((c, i) => Math.round(mix(c, ON[i], m.tone))).join(",")})`;
-    track.current.style.background = color;
+    const color = OFF.map((c, i) => Math.round(mix(c, ON[i], m.tone)));
+    track.current.style.background = `rgb(${color.join(",")})`;
     const el = knob.current;
     el.style.width = `${w}px`;
     el.style.height = `${h}px`;
     el.style.transform = `translate3d(${x - w / 2}px, ${(TRACK.h - h) / 2}px, 0)`;
     el.style.setProperty("--p", near.toFixed(3));
-    let drawn = false;
-    if (near > 0.01 && glass.current) {
-      glass.current.captureTrack(TRACK.w, TRACK.h, m.paper, color);
-      drawn = glass.current.draw(x, TRACK.h / 2, w, h, near);
-    }
-    canvas.current.style.opacity = drawn ? clamp(near * 3, 0, 1) : 0;
+    if (near > 0.01) drawClearLens(canvas.current, TOGGLE_BOX, { x, w, h, p: near, track: TRACK, paper: m.paper, color });
+    canvas.current.style.opacity = near > 0.01 ? clamp(near * 3, 0, 1) : 0;
     canvas.current.style.transform = `translate3d(${x - TOGGLE_BOX.w / 2}px, ${(TRACK.h - TOGGLE_BOX.h) / 2}px, 0)`;
   };
 
@@ -262,13 +258,6 @@ export function GlassToggle({ label, checked, onChange }) {
       m.tone = m.to;
       paint();
     } else if (!m.raf) {
-      if (glass.current === undefined) {
-        try {
-          glass.current = createGlass(canvas.current, TOGGLE_BOX, TOGGLE);
-        } catch {
-          glass.current = null;
-        }
-      }
       m.paper = paperUnder(track.current);
       m.last = performance.now();
       m.raf = requestAnimationFrame(tick);
@@ -280,8 +269,6 @@ export function GlassToggle({ label, checked, onChange }) {
     return () => {
       cancelAnimationFrame(m.raf);
       m.raf = 0;
-      glass.current?.free();
-      glass.current = undefined;
     };
   }, []);
   useEffect(() => {

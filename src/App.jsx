@@ -14,7 +14,7 @@ import { dayBadge, dayText, debtDay, debtsByDay, tenderDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
-import { ApartProfit, FolderGrid, FolderMark, FolderSheet } from "./folders";
+import { ApartProfit, FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, HeroMark, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
@@ -26,10 +26,6 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
-const shortDay = (t) => {
-  const day = dayBadge(getLang(), tenderDay(t));
-  return day && `${day.d} ${day.m}`;
-};
 const tenderWhen = (t) => dayText(getLang(), tenderDay(t));
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
@@ -124,6 +120,12 @@ function Notices({ ledger, stale }) {
       )}
     </div>
   );
+}
+
+/** Саптын башындагы календарь белгиси; күнү жок эски жазууда сүрөтчө турат. */
+function DayMark({ day, icon }) {
+  const badge = dayBadge(getLang(), day);
+  return <i className="mark day" aria-hidden="true">{badge ? <><b>{badge.d}</b>{badge.m}</> : <TabIcon id={icon} />}</i>;
 }
 
 const ListHead = ({ title, onAll }) => (
@@ -361,11 +363,11 @@ export default function App() {
                 <div className={active.length ? "toned recent" : "group"}>
                   {active.slice(0, 3).map(({ t, share }) => (
                     <button className={`row tone ${toneOf(t)}`} type="button" key={t.num} onClick={() => showTender(t)}>
-                      <FolderMark names={names} name={t.company} />
+                      <DayMark day={tenderDay(t)} icon="tenders" />
                       <span className="recent-text">
                         <b className="code">{tenderName(t)}</b>
                         {tenderAbout(t) && <small>{tenderAbout(t)}</small>}
-                        <small className="state-text">{[tr(statusOf(t)), shortDay(t)].filter(Boolean).join(", ")}</small>
+                        <small className="state-text">{tr(statusOf(t))}</small>
                       </span>
                       <span className="sum blue">{fmt(share)}</span>
                     </button>
@@ -377,10 +379,9 @@ export default function App() {
                 <ListHead title={tr("Акыркы карыздар")} onAll={debts.length > 0 && (() => goTo("debt"))} />
                 <div className="group recent">
                   {debtsByDay(debts).slice(0, 3).map((d) => {
-                    const day = dayBadge(getLang(), debtDay(d));
                     return (
                       <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
-                        <i className="mark day" aria-hidden="true">{day ? <><b>{day.d}</b>{day.m}</> : <TabIcon id="debt" />}</i>
+                        <DayMark day={debtDay(d)} icon="debt" />
                         <span className="recent-text"><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
                         <span className="sum">{fmt(d.amount)}</span>
                       </button>

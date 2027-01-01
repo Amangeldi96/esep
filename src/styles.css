@@ -139,7 +139,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .tone.failed { background: linear-gradient(rgba(255, 59, 48, 0.14), rgba(255, 59, 48, 0.14)), var(--paper); --state: #a81b2b; }
 .tone small { color: #54525d; }
 .tone .state-text { color: var(--state); font-weight: 600; }
-.tone .mark { background: rgba(255, 255, 255, 0.72); }
 .row.tone { transition: transform 0.25s var(--ease); }
 .row.tone:active { transform: scale(0.98); filter: brightness(0.97); }
 
@@ -151,14 +150,12 @@ h1, h2, p, dl, dd { margin: 0; }
 .list-head + .group { margin-top: 2px; }
 .recent { border-radius: 26px; }
 .recent .row { min-height: 76px; padding: 13px 16px 13px 13px; }
+.tone .mark.day { background: rgba(255, 255, 255, 0.78); }
 .recent .recent-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .recent .recent-text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group.recent > * + * { position: relative; border-top: 0; }
 .group.recent > * + *::before { content: ""; position: absolute; top: 0; left: 71px; right: 0; height: 1px; background: var(--line); }
-.mark { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; align-content: center; background: color-mix(in srgb, var(--front, #74717f) 13%, #fff); font-style: normal; }
-.mark svg { width: 28px; }
-.mark .back { fill: var(--back); }
-.mark .front { fill: var(--front); }
+.mark { flex: none; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; align-content: center; font-style: normal; }
 .mark.day { background: var(--ground); font-size: 11.5px; font-weight: 600; line-height: 1.1; color: var(--red); }
 .mark.day b { font-size: 19px; font-weight: 700; line-height: 1.05; color: var(--ink); }
 .mark.day svg { width: 23px; color: var(--quiet); }
