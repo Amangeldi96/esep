@@ -8,6 +8,15 @@ import { Sheet } from "./Sheet";
 
 export const MAX_NAME = 60;
 
+/** Папканын сүрөтү: капталы, ичиндеги барак (бош болбосо), алдыңкы бети. */
+const FolderArt = ({ full }) => (
+  <svg viewBox="0 0 84 66" aria-hidden="true">
+    <path className="back" d="M10 3h17.500a8 8 0 0 1 5.800 2.500l3.400 3.600A8 8 0 0 0 42.500 11.500H74a8 8 0 0 1 8 8V50H2V11a8 8 0 0 1 8-8Z" />
+    {full && <rect x="9" y="15.500" width="66" height="30" rx="4" fill="#fff" />}
+    <path className="front" d="M9.500 21h65a7.500 7.500 0 0 1 7.500 7.500V55a8.500 8.500 0 0 1-8.500 8.500h-63A8.500 8.500 0 0 1 2 55V28.500A7.500 7.500 0 0 1 9.500 21Z" />
+  </svg>
+);
+
 /** Папкалардын торчосу. list — calc.list, name "" — папкасыз тендерлер. */
 export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
   const loose = list.some((x) => inFolder(x.t, ""));
@@ -15,9 +24,9 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
   return (
     <div className="folders">
       {canAdd && (
-        <button type="button" className="folder-add" onClick={onAdd}>
-          <PlusIcon />
-          <span>{tr("Папка кошуу")}</span>
+        <button type="button" className="folder folder-add" onClick={onAdd}>
+          <span className="folder-art"><FolderArt /><i><PlusIcon /></i></span>
+          <b>{tr("Папка кошуу")}</b>
         </button>
       )}
       {tiles.map((name) => {
@@ -25,13 +34,10 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
         const share = inside.reduce((s, x) => s + x.share30, 0);
         return (
           <button type="button" key={name || "-"} className={`folder ${name ? "" : "loose"}`} onClick={() => onOpen(name)}>
-            <span className="folder-front">
-              <b>{name || tr("Папкасыз")}</b>
-              <span>
-                <small>{inside.length ? tr("{n} тендер", { n: inside.length }) : tr("Бош")}</small>
-                {inside.length > 0 && <strong>{fmt(share)}</strong>}
-              </span>
-            </span>
+            <span className="folder-art"><FolderArt full={inside.length > 0} /></span>
+            <b>{name || tr("Папкасыз")}</b>
+            <small>{inside.length ? tr("{n} тендер", { n: inside.length }) : tr("Бош")}</small>
+            {inside.length > 0 && <small className="share">{fmt(share)}</small>}
           </button>
         );
       })}
