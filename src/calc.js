@@ -1,0 +1,78 @@
+// Акча эсептери жана сандарды окуу. Бул жерде React да, Firebase да жок.
+const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
+
+export const DELIVERED = "Жеткирилди";
+export const DELIVERING = "Жеткирилүүдө";
+
+export const fmt = (n) =>
+  `${Number(n || 0).toLocaleString("ru-RU", { minimumFractionDigits: 0, maximumFractionDigits: 2 })} сом`;
+
+const clean = (val) => String(val ?? "").replace(/сом/gi, "").replace(/[\s\u00a0\u202f']/g, "");
+const toNumber = (s) => (/^\d+(\.\d+)?$/.test(s) ? Number(s) : NaN);
+
+/**
+ * Сумманы окуйт: «1 350 000», «1.350.000», «1,350,000», «1350000,50», «1.350.000,50».
+ * Бир белгиден кийин так үч цифра турса — ал миңдиктерди бөлөт («1.350» = 1350).
+ * Түшүнүксүз болсо NaN кайтарат.
+ */
+export function parseMoney(val) {
+  if (typeof val === "number") return Number.isFinite(val) ? val : NaN;
+  const s = clean(val);
+  if (!/^\d[\d.,]*$/.test(s)) return NaN;
+  const marks = s.match(/[.,]/g) || [];
+  if (!marks.length) return Number(s);
+
+  const last = marks[marks.length - 1];
+  const mixed = new Set(marks).size > 1;
+  const lastCount = marks.filter((m) => m === last).length;
+  const at = s.lastIndexOf(last);
+  const head = s.slice(0, at);
+  const tail = s.slice(at + 1);
+  const grouped = (text) => /^\d{1,3}([.,]\d{3})*$/.test(text);
+
+  if (mixed) {
+    if (lastCount > 1 || !grouped(head)) return NaN;
+    return toNumber(`${head.replace(/[.,]/g, "")}.${tail}`);
+  }
+  if (lastCount > 1) return grouped(s) ? Number(s.replace(/[.,]/g, "")) : NaN;
+  if (tail.length === 3 && /^[1-9]\d{0,2}$/.test(head)) return Number(head + tail);
+  return toNumber(`${head}.${tail}`);
+}
+
+/** Пайыз: «0,5» жана «0.5» бирдей. */
+export function parsePercent(val) {
+  return toNumber(clean(val).replace("%", "").replace(",", "."));
+}
+
+const safe = (val) => {
+  const n = parseMoney(val);
+  return Number.isFinite(n) ? n : 0;
+};
+
+export function calcTender(t) {
+  const won = safe(t.won);
+  const rate = typeof t.taxRate === "number" ? t.taxRate : parsePercent(t.taxRate) || 0;
+  const tax = round2(won * (rate / 100));
+  const afterTax = round2(won - tax);
+  const profit = round2(afterTax - safe(t.expense));
+  const share30 = round2(Math.max(0, profit) * 0.3);
+  const rest70 = round2(Math.max(0, profit) - share30);
+  return { tax, afterTax, profit, share30, rest70 };
+}
+
+export function summarize(tenders, debts) {
+  const list = [...tenders].sort((a, b) => a.num - b.num).map((t) => ({ t, ...calcTender(t) }));
+  const sum = (items) => round2(items.reduce((s, x) => s + x.share30, 0));
+  const totalShare = sum(list);
+  const openShare = sum(list.filter((x) => !x.t.closedInCash));
+  const debt = round2(debts.reduce((s, d) => s + safe(d.amount), 0));
+  return {
+    list,
+    totalShare,
+    openShare,
+    debt,
+    remainingDebt: round2(Math.max(0, debt - openShare)),
+    cleared: openShare >= debt,
+    left: round2(openShare - debt)
+  };
+}
