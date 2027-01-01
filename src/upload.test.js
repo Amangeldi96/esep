@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { downloadOf, extOf, isTooBig, previewOf, sizeText, thumbOf, toRecord } from "./upload.js";
+import { downloadOf, extOf, isTooBig, previewOf, saveName, sizeText, thumbOf, toRecord } from "./upload.js";
 
 test("файлдын өлчөмү жана түрү", () => {
   assert.equal(sizeText(213), "1 КБ");
@@ -25,6 +25,8 @@ test("Cloudinary жообу: undefined жок, HEIC ачылчу түргө өт
   assert.equal(previewOf(heic).kind, "image");
   assert.equal(previewOf({ url: "https://x/raw/upload/b.xlsx" }).kind, "office");
   assert.equal(previewOf({ url: "https://x/raw/upload/b.zip" }).kind, "none");
+  assert.equal(saveName(heic), "IMG.jpg");
+  assert.equal(saveName(pdf), "К.pdf");
   const raw = toRecord({ public_id: "b.docx", resource_type: "raw", secure_url: "https://x/raw/upload/b.docx" }, "b.docx", 7);
   assert.ok(Object.values({ ...raw, ...pdf }).every((v) => v !== undefined));
 });

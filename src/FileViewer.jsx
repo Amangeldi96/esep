@@ -1,8 +1,9 @@
 import React, { useState } from "react";
-import { CloseIcon, DownloadIcon } from "./icons";
+import { DownloadButton } from "./DownloadButton";
+import { CloseIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
-import { downloadOf, previewOf } from "./upload";
+import { previewOf } from "./upload";
 
 /** PDF барактары бирден ачылат: мурунку барак көрүнгөндө кийинкиси суралат, аягы жетсе токтойт. */
 function Pages({ preview, zoom, name }) {
@@ -37,6 +38,7 @@ function Pages({ preview, zoom, name }) {
 /** Файлды программанын ичинде көрсөтөт: сүрөт, PDF, Word, Excel, PowerPoint. */
 export function FileViewer({ file, onClose }) {
   const [zoom, setZoom] = useState(false);
+  const [problem, setProblem] = useState("");
   const preview = previewOf(file);
   const paged = preview.kind === "image" || preview.kind === "pdf";
   return (
@@ -46,11 +48,12 @@ export function FileViewer({ file, onClose }) {
       onClose={onClose}
       tools={(
         <>
-          <a className="viewer-tool" href={downloadOf(file)} target="_blank" rel="noopener noreferrer" aria-label={tr("Жүктөп алуу")}><DownloadIcon /></a>
+          <DownloadButton file={file} className="viewer-tool get" label={tr("Жүктөп алуу")} onProblem={setProblem} />
           <button className="viewer-tool" type="button" aria-label={tr("Жабуу")} onClick={onClose}><CloseIcon /></button>
         </>
       )}
     >
+      {problem && <div className="form-error viewer-error" role="alert">{problem}</div>}
       {paged && (
         <div className="viewer-body" onClick={() => setZoom(!zoom)}>
           <Pages preview={preview} zoom={zoom} name={file.name} />
@@ -65,7 +68,7 @@ export function FileViewer({ file, onClose }) {
       {preview.kind === "none" && (
         <div className="viewer-body">
           <p className="viewer-note">{tr("Бул түрдөгү файл терезеде ачылбайт. Жүктөп алып, телефондон ачыңыз.")}</p>
-          <a className="btn primary viewer-get" href={downloadOf(file)} target="_blank" rel="noopener noreferrer">{tr("Жүктөп алуу")}</a>
+          <DownloadButton file={file} className="btn primary viewer-get" onProblem={setProblem}>{tr("Жүктөп алуу")}</DownloadButton>
         </div>
       )}
     </Sheet>

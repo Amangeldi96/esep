@@ -1,8 +1,9 @@
 import React, { useState } from "react";
+import { DownloadButton } from "./DownloadButton";
 import { FileViewer } from "./FileViewer";
-import { CloseIcon, DownloadIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
+import { CloseIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
-import { downloadOf, extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
+import { extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
 
 const problem = (code) => {
   if (code === "big") return tr("Файл өтө чоң, {n} МБдан ашпасын.", { n: MAX_MB });
@@ -24,6 +25,7 @@ function Badge({ file }) {
 /** Тендердин файлдары: басканда ачылат, жаңысы ылдыйкы саптан кошулат. */
 export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }) {
   const [viewing, setViewing] = useState(null);
+  const [failed, setFailed] = useState({}); // id → ката тексти
   if (!canEdit && !files.length) return null;
   return (
     <section>
@@ -33,9 +35,9 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
           <div className="file" key={f.id}>
             <button type="button" className="file-main" onClick={() => setViewing(f)}>
               <Badge file={f} />
-              <span><b>{f.name}</b><small>{sizeText(f.size)}</small></span>
+              <span><b>{f.name}</b>{failed[f.id] ? <small className="bad" role="alert">{failed[f.id]}</small> : <small>{sizeText(f.size)}</small>}</span>
             </button>
-            <a className="file-tool" href={downloadOf(f)} target="_blank" rel="noopener noreferrer" aria-label={tr("«{name}» файлын жүктөп алуу", { name: f.name })}><DownloadIcon /></a>
+            <DownloadButton file={f} className="file-tool" label={tr("«{name}» файлын жүктөп алуу", { name: f.name })} onProblem={(text) => setFailed((all) => ({ ...all, [f.id]: text }))} />
             {canEdit && <button type="button" className="file-tool quiet" aria-label={tr("«{name}» файлын өчүрүү", { name: f.name })} onClick={() => onDelete(f)}><TrashIcon /></button>}
           </div>
         ))}

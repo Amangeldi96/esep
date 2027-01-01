@@ -28,6 +28,24 @@ export function toRecord(res, name, size) {
 }
 // Ачпай, түзмөккө сактоочу шилтеме; аты Cloudinary'де сакталган баштапкы ат болот.
 export const downloadOf = (file) => file.url.replace("/upload/", "/upload/fl_attachment/");
+/** Жүктөлгөн файлдын аты: сүрөт JPG болуп сакталса, аты да .jpg болот. */
+export function saveName(file) {
+  const now = extOf(file.url);
+  return file.image && now === "jpg" && !/^jpe?g$/.test(extOf(file.name)) ? `${file.name.replace(/\.\w{1,5}$/, "")}.jpg` : file.name;
+}
+/** Бетти алмаштырбай эле файлды түзмөккө сактайт. */
+export async function saveFile(file) {
+  const res = await fetch(downloadOf(file));
+  if (!res.ok) throw new Error("refused");
+  const url = URL.createObjectURL(await res.blob());
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = saveName(file);
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
 export const thumbOf = (file) => (file.image ? file.url.replace("/upload/", "/upload/c_fill,w_132,h_132,q_auto/") : null);
 
 const OFFICE = /^(docx?|xlsx?|pptx?)$/;

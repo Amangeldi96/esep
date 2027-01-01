@@ -430,9 +430,13 @@ h1, h2, p, dl, dd { margin: 0; }
 .sheet.viewer { max-width: 900px; height: 92vh; height: 92dvh; max-height: none; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .sheet-top { flex: none; display: flex; align-items: center; gap: 2px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
 .sheet-top h2 { flex: 1; min-width: 0; margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.viewer-tool { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; color: var(--blue); }
+.viewer-tool { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
 .viewer-tool:active { background: var(--ground); }
-button.viewer-tool { color: var(--ink); }
+.viewer-tool { color: var(--ink); }
+.viewer-tool.get { color: var(--blue); }
+.viewer-error { flex: none; border-radius: 0; }
+.ring { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--blue-soft); border-top-color: var(--blue); animation: ring 0.8s linear infinite; }
+@keyframes ring { to { transform: rotate(360deg); } }
 .viewer-body { position: relative; flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; background: var(--ground); }
 .viewer-body img { display: block; flex: none; width: 100%; height: auto; border-radius: 8px; background: #fff; }
 .viewer-body img[hidden] { display: none; }
@@ -440,7 +444,7 @@ button.viewer-tool { color: var(--ink); }
 .viewer-body iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .viewer-note { margin: auto; padding: 24px; text-align: center; line-height: 1.45; color: var(--quiet); }
 .viewer-note:has(+ .viewer-get) { margin-bottom: 0; }
-.viewer-get { margin: 0 auto auto; display: inline-flex; align-items: center; text-decoration: none; }
+.viewer-get { margin: 0 auto auto; }
 .confirm-error { margin: -6px 0 14px; }
 .confirm-text { margin-bottom: 18px; line-height: 1.45; color: var(--quiet); overflow-wrap: anywhere; }
 
