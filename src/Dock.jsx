@@ -1,8 +1,9 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { AddIcon, TabIcon } from "./icons";
 import { createGlass, LENS_BOX } from "./glass";
 
 const H = 62; // менюнун бийиктиги
+const GROW = 0.026;
 const PAD = 9; // уячалардын эки четиндеги боштук
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -53,6 +54,8 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
     el.style.setProperty("--ox", `${m.x[0]}px`);
     const near = clamp(p, 0, 1);
     pill.current.style.setProperty("--p", near.toFixed(3));
+    // Басканда меню бүтүндөй бир аз чоңоёт; көбүрөөк солго, ошондуктан баскычка тийбейт.
+    pill.current.style.transform = near ? `scale(${1 + near * GROW})` : "";
     const canvas = glassCanvas.current;
     const drawn = near > 0.01 && glass.current?.draw(m.x[0], H / 2, w, h, near);
     canvas.style.opacity = drawn ? clamp(near * 4, 0, 1) : 0;
@@ -67,8 +70,8 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
     for (; dt > 0; dt -= 0.004) {
       const step = Math.min(dt, 0.004);
       const lifted = held || Math.abs(to - m.x[0]) > 5 ? 1 : 0;
-      spring(m.x, to, held ? 700 : 340, held ? 46 : 30, step);
-      spring(m.p, lifted, lifted ? 520 : 260, lifted ? 32 : 26, step);
+      spring(m.x, to, held ? 1200 : 460, held ? 62 : 35, step);
+      spring(m.p, lifted, lifted ? 1300 : 620, lifted ? 52 : 40, step);
     }
     const still = !held && Math.abs(to - m.x[0]) < 0.1 && Math.abs(m.x[1]) < 1 &&
       Math.abs(m.p[0]) < 0.002 && Math.abs(m.p[1]) < 0.02;
@@ -119,7 +122,10 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
     if (m.w) run();
   }, [index]);
 
-  const at = (e) => clamp(e.clientX - pill.current.getBoundingClientRect().left, centre(0) - 6, centre(items.length - 1) + 6);
+  const at = (e) => {
+    const box = pill.current.getBoundingClientRect();
+    return clamp(((e.clientX - box.left) * m.w) / box.width, centre(0), centre(items.length - 1));
+  };
 
   const down = (e) => {
     if (!e.isPrimary || e.button > 0) return;
@@ -154,6 +160,21 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
     }
     run();
   };
+  // Тегерек баскыч: бат басса да чоңоюшу көрүнүп калсын.
+  const [lit, setLit] = useState(false);
+  const litAt = useRef(0);
+  const unlight = useRef(0);
+  const press = () => {
+    clearTimeout(unlight.current);
+    litAt.current = performance.now();
+    setLit(true);
+  };
+  const letGo = () => {
+    clearTimeout(unlight.current);
+    unlight.current = setTimeout(() => setLit(false), Math.max(0, 150 - (performance.now() - litAt.current)));
+  };
+  useEffect(() => () => clearTimeout(unlight.current), []);
+
   const click = (id) => {
     if (skipClick.current) skipClick.current = false;
     else onSelect(id);
@@ -185,7 +206,7 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
         </span>
         <canvas className="lens-glass" ref={glassCanvas} aria-hidden="true" />
       </nav>
-      <button type="button" className={`dock-add glass ${adding ? "adding" : ""}`} ref={add} onClick={onAdd} disabled={!canAdd} aria-label={adding ? "Жабуу" : "Кошуу"} aria-expanded={adding}>
+      <button type="button" className={`dock-add glass ${adding ? "adding" : ""} ${lit ? "lit" : ""}`} ref={add} onClick={onAdd} onPointerDown={press} onPointerUp={letGo} onPointerLeave={letGo} onPointerCancel={letGo} onContextMenu={(e) => e.preventDefault()} disabled={!canAdd} aria-label={adding ? "Жабуу" : "Кошуу"} aria-expanded={adding}>
         <AddIcon />
       </button>
     </div>

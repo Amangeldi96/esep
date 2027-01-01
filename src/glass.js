@@ -25,23 +25,27 @@ void main() {
 
   // Ортосу жалпак, чети тоголок: четке жакындаган сайын нур ичкери көбүрөөк сынат.
   float t = clamp(1.0 + d / 17.0, 0.0, 1.0);
-  float bend = (1.0 - sqrt(max(0.0, 1.0 - t * t))) * 21.0 * p;
+  float bend = (1.0 - sqrt(max(0.0, 1.0 - t * t))) * 25.0 * p;
   // Үстү-астында аз сынат, болбосо сөздөр тескери чагылып калат.
-  vec2 push = n * vec2(1.0, 0.3) * bend;
+  vec2 push = n * vec2(1.0, 0.36) * bend;
   vec2 base = centre + v / mix(1.0, 1.13, p);
   vec3 c;
-  c.r = look(base - push * 0.86).r;
+  c.r = look(base - push * 0.80).r;
   c.g = look(base - push).g;
-  c.b = look(base - push * 1.14).b;
+  c.b = look(base - push * 1.20).b;
   // Сынган түстөр четке жакын агарып, айнекке сиңет.
-  c = mix(c, vec3(0.992, 0.992, 1.0), smoothstep(0.55, 1.0, t) * 0.5 * p);
+  c = mix(c, vec3(0.992, 0.992, 1.0), smoothstep(0.6, 1.0, t) * 0.34 * p);
 
   // Жогорку жана ылдыйкы ички көлөкө тилкеси
   float cap = smoothstep(0.86, 0.95, abs(n.y)) * smoothstep(5.9, 5.0, -d) * smoothstep(0.6, 4.2, -d);
   c -= cap * vec3(0.115, 0.115, 0.10) * p;
   // Каптал четтердеги өтө жумшак түс
   float side = smoothstep(6.0, 1.0, -d) * (1.0 - abs(n.y)) * p;
-  c -= side * vec3(0.05, 0.03, 0.01);
+  c -= side * vec3(0.045, 0.03, 0.01);
+  // Сол жак ылдыйында жылуу, оң жагында муздак жарык
+  float glow = smoothstep(13.0, 2.0, -d) * (1.0 - abs(n.y) * 0.6) * p;
+  c -= glow * max(-n.x, 0.0) * smoothstep(-0.5, 0.7, n.y) * vec3(0.0, 0.025, 0.11);
+  c -= glow * max(n.x, 0.0) * smoothstep(-0.5, 0.7, n.y) * vec3(0.06, 0.015, 0.0);
   // Чачтай контур, жогору-ылдый жагы ачыгыраак
   float hair = 1.0 - smoothstep(0.1, 0.6, abs(d + 0.3));
   c = mix(c, vec3(0.45, 0.45, 0.50), hair * 0.55);
