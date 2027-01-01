@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { DELIVERED, DELIVERING, GUARANTEES, parseMoney, parsePercent } from "./calc";
+import { GUARANTEES, parseMoney, parsePercent, STATUSES, statusOf } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, tenderDay, todayIso } from "./dates";
 import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
@@ -30,7 +30,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   const [expense, setExpense] = useState(editable(tender?.expense));
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
   const [held, setHeld] = useState(() => Object.fromEntries(GUARANTEES.map((g) => [g.id, { on: tender?.[g.id] > 0, sum: editable(tender?.[g.id]) }])));
-  const [status, setStatus] = useState(tender?.status === DELIVERED ? DELIVERED : DELIVERING);
+  const [status, setStatus] = useState(statusOf(tender));
   const error = useFieldError();
 
   // Номер киргизилгенге чейин кошулган эски тендерди номерсиз да оңдосо болот.
@@ -120,7 +120,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
           label={tr("Абалы")}
           value={status}
           onChange={setStatus}
-          options={[DELIVERING, DELIVERED].map((id) => ({ id, label: tr(id) }))}
+          options={STATUSES.map((id) => ({ id, label: tr(id) }))}
         />
         <Actions onClose={onClose} />
       </form>

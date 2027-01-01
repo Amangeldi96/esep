@@ -5,6 +5,10 @@ const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export const DELIVERED = "Жеткирилди";
 export const DELIVERING = "Жеткирилүүдө";
+export const FAILED = "Ишке ашпады";
+export const STATUSES = [DELIVERING, DELIVERED, FAILED];
+export const statusOf = (t) => (STATUSES.includes(t?.status) ? t.status : DELIVERING);
+export const isFailed = (t) => statusOf(t) === FAILED;
 
 // Тендер боюнча кармалып турган күрөө суммалары. 0 — жок дегенди билдирет.
 export const GUARANTEES = [
@@ -78,7 +82,11 @@ export function calcTender(t) {
 }
 
 export function summarize(tenders, debts) {
-  const list = tendersByDay(tenders).map((t) => ({ t, ...calcTender(t) }));
+  const list = tendersByDay(tenders).map((t) => {
+    const item = { t, ...calcTender(t) };
+    // Ишке ашпаган тендерден үлүш жок. Суммалары өзүндө калат: абалы кайтарылса, эсеп да кайтат.
+    return isFailed(t) ? { ...item, share30: 0, rest70: 0 } : item;
+  });
   const sum = (items) => round2(items.reduce((s, x) => s + x.share30, 0));
   const totalShare = sum(list);
   const openShare = sum(list.filter((x) => !x.t.closedInCash));

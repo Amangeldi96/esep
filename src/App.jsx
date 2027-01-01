@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { DELIVERED, DELIVERING, fmt, summarize } from "./calc";
+import { fmt, isFailed, statusOf, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { removeFiles } from "./removeFiles";
@@ -15,7 +15,7 @@ import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, removeFolder, renameFolder } from "./folderList";
 import { FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
-import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, PencilIcon, TabIcon, TrashIcon } from "./icons";
+import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
 
 const NAV_ITEMS = [
@@ -150,6 +150,7 @@ export default function App() {
   const [tab, setTab] = useState("overview");
   const [openId, setOpenId] = useState(null);
   const [folder, setFolder] = useState(null); // null — папкалар, "" — папкасыз тендерлер
+  const [onlyFailed, setOnlyFailed] = useState(false); // папкада ишке ашпагандары гана көрүнөт
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
 
@@ -180,6 +181,7 @@ export default function App() {
   const goTo = (id) => {
     setTab(id);
     setFolder(null);
+    setOnlyFailed(false);
     setOpenId(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
@@ -193,6 +195,7 @@ export default function App() {
 
   const openFolder = (name) => {
     setFolder(name);
+    setOnlyFailed(false);
     setOpenId(null);
     window.scrollTo(0, 0);
   };
@@ -287,6 +290,8 @@ export default function App() {
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
   const name = user.displayName || newName || user.email?.split("@")[0] || tr("Колдонуучу");
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
+  const failedCount = shown.filter((x) => isFailed(x.t)).length;
+  const visible = onlyFailed ? shown.filter((x) => isFailed(x.t)) : shown;
   const openTender = shown.find((x) => `t${x.t.num}` === openId);
   const loading = ledger.load === "loading";
 
@@ -333,7 +338,7 @@ export default function App() {
                 <div className="group">
                   {calc.list.slice(0, 3).map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
-                      <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(t.status || DELIVERING)].filter(Boolean).join(", ")}</small></span>
+                      <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(statusOf(t))].filter(Boolean).join(", ")}</small></span>
                       <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
                     </button>
                   ))}
@@ -362,7 +367,7 @@ export default function App() {
               <TenderPage
                 item={openTender}
                 canEdit={canEdit}
-                onBack={() => openFolder(folder)}
+                onBack={() => { setOpenId(null); window.scrollTo(0, 0); }}
                 onPatch={(patch) => patchTender(openTender.t.num, patch)}
                 onEdit={() => open({ type: "tender", item: openTender.t })}
                 onDelete={() => askDeleteTender(openTender.t)}
@@ -384,20 +389,23 @@ export default function App() {
                   <h1>{folder || tr("Папкасыз")}</h1>
                   <p>{shown.length ? tr("{n} тендер, {sum}", { n: shown.length, sum: fmt(shown.reduce((sum, x) => sum + x.share30, 0)) }) : tr("Бош")}</p>
                 </div>
-                {folder && canEdit && (
-                  <div className="folder-tools">
-                    <button type="button" aria-label={tr("Папканын атын өзгөртүү")} onClick={() => open({ type: "folder", item: folder })}><PencilIcon /></button>
-                    <button type="button" className="danger" aria-label={tr("Папканы өчүрүү")} onClick={() => askDeleteFolder(folder)}><TrashIcon /></button>
-                  </div>
-                )}
+                <div className="folder-tools">
+                  <button type="button" className="danger" aria-pressed={onlyFailed} aria-label={tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })} onClick={() => setOnlyFailed(!onlyFailed)}>
+                    <NoIcon />
+                    {failedCount > 0 && <i>{failedCount}</i>}
+                  </button>
+                  {folder && canEdit && (
+                    <button type="button" aria-label={tr("Папканы өзгөртүү")} onClick={() => open({ type: "folder", item: folder })}><PencilIcon /></button>
+                  )}
+                </div>
               </div>
             )}
             {folder !== null && !openTender && (
               <div className="group">
-                {shown.map(({ t, share30 }) => (
+                {visible.map(({ t, share30 }) => (
                   <div className="tender-row" key={t.num}>
                     <div className="tender-code">
-                      <button type="button" className="row-hit code" onClick={() => showTender(t)}>{tenderName(t)}</button>
+                      <button type="button" className="row-hit code" onClick={() => { setOpenId(`t${t.num}`); window.scrollTo(0, 0); }}>{tenderName(t)}</button>
                       {t.code && <CopyButton text={t.code} />}
                       <Chevron />
                     </div>
@@ -405,13 +413,14 @@ export default function App() {
                       <span>
                         {t.goods && <small>{t.goods}</small>}
                         {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
-                        <small>{tr(t.status === DELIVERED ? DELIVERED : DELIVERING)}{t.closedInCash ? `, ${tr("эсептешилди")}` : ""}</small>
+                        <small className={isFailed(t) ? "failed" : ""}>{tr(statusOf(t))}{t.closedInCash && !isFailed(t) ? `, ${tr("эсептешилди")}` : ""}</small>
                       </span>
-                      <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
+                      {!isFailed(t) && <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>}
                     </div>
                   </div>
                 ))}
-                {!shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
+                {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
+                {!onlyFailed && !shown.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
               </div>
             )}
           </>
@@ -476,7 +485,7 @@ export default function App() {
       <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} folders={names} folder={folder} onSave={saveTender} onClose={closeSheet} />}
-      {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} onSave={saveFolder} onClose={closeSheet} />}
+      {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} onSave={saveFolder} onDelete={() => askDeleteFolder(sheet.item)} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}
       {sheet?.type === "settings" && (
         <SettingsSheet

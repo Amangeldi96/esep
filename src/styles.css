@@ -196,7 +196,13 @@ h1, h2, p, dl, dd { margin: 0; }
 .page-actions .btn { min-height: 50px; font-size: 16px; }
 .folder-tools { flex: none; align-self: flex-start; display: flex; margin-right: -8px; }
 .folder-tools button { width: 44px; height: 48px; display: grid; place-items: center; color: var(--blue); }
-.folder-tools .danger { color: var(--red); }
+.folder-tools .danger { position: relative; color: var(--red); border-radius: 14px; }
+.folder-tools .danger[aria-pressed="true"] { background: var(--red-soft); }
+.folder-tools i { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--red); color: #fff; font-size: 11.5px; font-style: normal; font-weight: 700; line-height: 18px; text-align: center; }
+.tender-info small.failed { color: var(--red); font-weight: 600; }
+.failed-note { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; background: var(--red-soft); color: #8d1524; font-size: 15px; line-height: 1.4; }
+.failed-note svg { flex: none; }
+.btn.with-icon { display: flex; align-items: center; justify-content: center; gap: 8px; }
 
 .picks { display: flex; flex-wrap: wrap; gap: 8px; }
 .picks button { max-width: 100%; min-height: 44px; padding: 8px 16px; border-radius: 22px; background: var(--ground); font-size: 15px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
@@ -379,6 +385,7 @@ h1, h2, p, dl, dd { margin: 0; }
 
 .segmented { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; border-radius: 999px; background: var(--ground); }
 .segmented button { min-height: 44px; border-radius: 999px; font-size: 16px; font-weight: 600; }
+.segmented:has(:nth-child(3)) button { font-size: clamp(11.5px, 3.55vw, 15px); letter-spacing: -0.02em; white-space: nowrap; }
 .segmented [aria-pressed="true"] { background: var(--paper); color: var(--blue); box-shadow: 0 0 0 0.5px rgba(13, 13, 15, 0.16), 0 3px 9px rgba(30, 28, 50, 0.1); }
 
 

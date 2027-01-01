@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calcTender, parseMoney, parsePercent, summarize } from "./calc.js";
+import { calcTender, FAILED, statusOf, parseMoney, parsePercent, summarize } from "./calc.js";
 
 test("сумманын ар кандай жазылышы", () => {
   const cases = {
@@ -34,4 +34,15 @@ test("эсептешилген тендер карызга каршы кошул
   assert.equal(s.openShare, 600);
   assert.equal(s.left, 100);
   assert.equal(s.cleared, true);
+});
+
+test("ишке ашпаган тендердин үлүшү эсепке кирбейт", () => {
+  const ok = { num: 1, won: 1000, taxRate: 0, expense: 0 };
+  const s = summarize([ok, { num: 2, won: 5000, taxRate: 0, expense: 0, status: FAILED }], [{ amount: 100 }]);
+  assert.equal(s.list.length, 2);
+  assert.equal(s.totalShare, 300);
+  assert.equal(s.openShare, 300);
+  assert.equal(s.left, 200);
+  assert.equal(statusOf({}), "Жеткирилүүдө");
+  assert.equal(statusOf({ status: FAILED }), FAILED);
 });

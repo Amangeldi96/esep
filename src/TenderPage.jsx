@@ -1,9 +1,9 @@
 import React, { useState } from "react";
-import { DELIVERED, DELIVERING, fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState } from "./calc";
+import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, STATUSES, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { Segmented, Switch } from "./fields";
 import { Files } from "./Files";
-import { BackIcon, CheckIcon, Chevron } from "./icons";
+import { BackIcon, CheckIcon, Chevron, NoIcon } from "./icons";
 import { dayText, tenderDay } from "./dates";
 import { getLang, tr } from "./i18n";
 import { tenderName } from "./records";
@@ -31,6 +31,7 @@ function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
 export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, uploads, onDeleteFile }) {
   const { t, tax, afterTax, profit, share30, rest70 } = item;
   const [asking, setAsking] = useState(null);
+  const failed = isFailed(t);
   const held = GUARANTEES.filter((g) => t[g.id] > 0);
   return (
     <>
@@ -50,15 +51,17 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
           <tbody>
             {tenderDay(t) && <tr><td>{tr("Качан болгон")}</td><td>{dayText(getLang(), tenderDay(t))}</td></tr>}
             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
-            <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>
-            <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>
+            {!failed && <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>}
+            {!failed && <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>}
             <tr><td>{tr("Чыгым")}</td><td>−{fmt(t.expense)}</td></tr>
-            <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>
-            <tr className="mine"><td>{tr("Үлүшүңүз (30%)")}</td><td>{fmt(share30)}</td></tr>
-            <tr><td>{tr("Калганы (70%)")}</td><td>{fmt(rest70)}</td></tr>
+            {!failed && <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>}
+            {!failed && <tr className="mine"><td>{tr("Үлүшүңүз (30%)")}</td><td>{fmt(share30)}</td></tr>}
+            {!failed && <tr><td>{tr("Калганы (70%)")}</td><td>{fmt(rest70)}</td></tr>}
           </tbody>
         </table>
       </div>
+
+      {failed && <p className="failed-note"><NoIcon />{tr("Тендер ишке ашкан жок: пайдасы жана үлүшү эсепке кошулбайт.")}</p>}
 
       {held.length > 0 && (
         <div>
@@ -93,12 +96,12 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
           <div className="group panel">
             <Segmented
               label={tr("Абалы")}
-              value={t.status === DELIVERED ? DELIVERED : DELIVERING}
+              value={statusOf(t)}
               onChange={(status) => onPatch({ status })}
-              options={[DELIVERING, DELIVERED].map((id) => ({ id, label: tr(id) }))}
+              options={STATUSES.map((id) => ({ id, label: tr(id) }))}
             />
-            <Switch label={tr("Үлүш эсептешилди")} checked={Boolean(t.closedInCash)} onChange={(closedInCash) => onPatch({ closedInCash })} />
-            <small>{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</small>
+            {!failed && <Switch label={tr("Үлүш эсептешилди")} checked={Boolean(t.closedInCash)} onChange={(closedInCash) => onPatch({ closedInCash })} />}
+            {!failed && <small>{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</small>}
           </div>
           <div className="page-actions">
             <button className="btn primary" type="button" onClick={onEdit}>{tr("Өзгөртүү")}</button>
@@ -106,7 +109,7 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
           </div>
         </>
       ) : (
-        <p className="group-note">{tr(t.status === DELIVERED ? DELIVERED : DELIVERING)}</p>
+        <p className="group-note">{tr(statusOf(t))}</p>
       )}
       {asking && (
         <GuaranteeSheet

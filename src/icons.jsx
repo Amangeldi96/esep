@@ -63,6 +63,7 @@ export const CalendarIcon = () => <Line><rect x="3" y="4.500" width="18" height=
 export const PlusIcon = () => <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16" /></svg>;
 export const BackIcon = () => <Line><path d="m14.500 5-7 7 7 7" /></Line>;
 export const PencilIcon = () => <Line><path d="m4 20 1-4.500L16.200 4.300a2.400 2.400 0 0 1 3.500 3.500L8.500 19Z" /></Line>;
+export const NoIcon = () => <Line><circle cx="12" cy="12" r="9" /><path d="m5.700 5.700 12.600 12.600" /></Line>;
 export const TrashIcon = () => <Line><path d="M4 6.500h16M9.500 6V4.500a1.500 1.500 0 0 1 1.500-1.500h2a1.500 1.500 0 0 1 1.500 1.500V6M6 6.500l.8 12a2.500 2.500 0 0 0 2.500 2.500h5.400a2.500 2.500 0 0 0 2.500-2.500l.8-12M10 11v5.500M14 11v5.500" /></Line>;
 export const DownloadIcon = () => <Line><path d="M12 3.500v11.500M7 10.500l5 5 5-5M4 20.500h16" /></Line>;
 export const CloseIcon = () => <Line><path d="m6 6 12 12M18 6 6 18" /></Line>;

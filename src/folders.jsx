@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { fmt } from "./calc";
 import { Field, useFieldError } from "./fields";
 import { inFolder, sameName } from "./folderList";
-import { PlusIcon } from "./icons";
+import { PlusIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
 
@@ -55,7 +55,7 @@ export function FolderGrid({ names, list, canAdd, onAdd, onOpen }) {
 }
 
 /** Папка түзүү же атын өзгөртүү. */
-export function FolderSheet({ name: old, names, onSave, onClose }) {
+export function FolderSheet({ name: old, names, onSave, onDelete, onClose }) {
   const [name, setName] = useState(old ?? "");
   const error = useFieldError();
   const submit = (e) => {
@@ -66,13 +66,14 @@ export function FolderSheet({ name: old, names, onSave, onClose }) {
     onSave(next);
   };
   return (
-    <Sheet title={old ? tr("Папканын атын өзгөртүү") : tr("Папка кошуу")} onClose={onClose}>
+    <Sheet title={old ? tr("Папканы өзгөртүү") : tr("Папка кошуу")} onClose={onClose}>
       <form onSubmit={submit} onInput={error.clear} className="form" noValidate>
         <Field id="f-name" label={tr("Компаниянын аты")} value={name} onChange={(v) => setName(v.slice(0, MAX_NAME))} placeholder={tr("Мисалы: ОсОО Ала-Тоо")} error={error.of("f-name")} />
         <div className="sheet-actions">
           <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
           <button className="btn primary" type="submit">{old ? tr("Сактоо") : tr("Түзүү")}</button>
         </div>
+        {old && <button className="btn danger full with-icon" type="button" onClick={onDelete}><TrashIcon />{tr("Папканы өчүрүү")}</button>}
       </form>
     </Sheet>
   );
