@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
 import { auth } from "./firebase";
+import { Segmented, Switch } from "./fields";
 import { Sheet } from "./Sheet";
 import { Chevron } from "./icons";
 import { getLang, LANGS, setLang, tr } from "./i18n";
@@ -32,29 +33,17 @@ function PasswordField({ id, label, value, onChange, autoComplete, show }) {
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <input id={id} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="off" autoCorrect="off" spellCheck="false" value={value} onChange={(e) => onChange(e.target.value)} required />
+      <input id={id} type={show ? "text" : "password"} autoComplete={autoComplete} autoCapitalize="off" autoCorrect="off" spellCheck="false" value={value} onChange={(e) => onChange(e.target.value)} />
     </div>
   );
 }
 
-const ShowToggle = ({ show, onChange }) => (
-  <label className="check">
-    <input type="checkbox" checked={show} onChange={(e) => onChange(e.target.checked)} />
-    {tr("Сырсөздү көрсөтүү")}
-  </label>
-);
+const ShowToggle = ({ show, onChange }) => <Switch label={tr("Сырсөздү көрсөтүү")} checked={show} onChange={onChange} />;
 
 export function SettingsSheet({ canClear, clearHint, onPassword, onClear, onClose }) {
   return (
     <Sheet title={tr("Жөндөөлөр")} onClose={onClose}>
-      <div className="lang">
-        <span id="lang-title">{tr("Тил")}</span>
-        <div className="lang-tabs" role="group" aria-labelledby="lang-title">
-          {LANGS.map((l) => (
-            <button key={l.id} type="button" lang={l.id} aria-pressed={getLang() === l.id} onClick={() => setLang(l.id)}>{l.label}</button>
-          ))}
-        </div>
-      </div>
+      <Segmented label={tr("Тил")} value={getLang()} onChange={setLang} options={LANGS.map((l) => ({ ...l, lang: l.id }))} />
       <div className="options">
         <button className="row" type="button" onClick={onPassword}>
           <span><b>{tr("Сырсөздү өзгөртүү")}</b></span>
@@ -81,6 +70,7 @@ export function PasswordSheet({ onClose }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (!old) return setError(tr("Азыркы сырсөздү жазыңыз."));
     if (next.length < 6) return setError(tr("Жаңы сырсөз кеминде 6 белгиден турушу керек."));
     if (next !== again) return setError(tr("Жаңы сырсөздөр бири-бирине дал келбейт."));
     if (next === old) return setError(tr("Жаңы сырсөз азыркысынан башкача болушу керек."));
@@ -107,8 +97,8 @@ export function PasswordSheet({ onClose }) {
   }
   return (
     <Sheet key="form" title={tr("Сырсөздү өзгөртүү")} onClose={onClose}>
-      <form onSubmit={submit} className="form">
-        <input type="email" autoComplete="username" value={auth.currentUser?.email ?? ""} readOnly hidden />
+      <form onSubmit={submit} className="form" noValidate>
+        <input type="text" autoComplete="username" value={auth.currentUser?.email ?? ""} readOnly hidden />
         <PasswordField id="p-old" label={tr("Азыркы сырсөз")} value={old} onChange={setOld} autoComplete="current-password" show={show} />
         <PasswordField id="p-new" label={tr("Жаңы сырсөз")} value={next} onChange={setNext} autoComplete="new-password" show={show} />
         <PasswordField id="p-again" label={tr("Жаңы сырсөздү кайталаңыз")} value={again} onChange={setAgain} autoComplete="new-password" show={show} />
@@ -145,8 +135,8 @@ export function ClearSheet({ text, onClear, onClose }) {
   return (
     <Sheet title={tr("Бардык эсепти өчүрөсүзбү?")} onClose={onClose}>
       <p className="confirm-text">{text}</p>
-      <form onSubmit={submit} className="form">
-        <input type="email" autoComplete="username" value={auth.currentUser?.email ?? ""} readOnly hidden />
+      <form onSubmit={submit} className="form" noValidate>
+        <input type="text" autoComplete="username" value={auth.currentUser?.email ?? ""} readOnly hidden />
         <PasswordField id="c-pass" label={tr("Ырастоо үчүн сырсөзүңүз")} value={pass} onChange={setPass} autoComplete="current-password" show={show} />
         <ShowToggle show={show} onChange={setShow} />
         {error && <div className="form-error" role="alert">{error}</div>}

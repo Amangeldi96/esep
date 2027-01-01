@@ -48,7 +48,7 @@ function AuthField({ id, icon, label, children, ...input }) {
       {icon}
       <div>
         <label htmlFor={id}>{label}</label>
-        <input id={id} {...input} onChange={(e) => input.onChange(e.target.value)} required />
+        <input id={id} {...input} onChange={(e) => input.onChange(e.target.value)} />
       </div>
       {children}
     </div>
@@ -95,6 +95,8 @@ export function AuthScreen({ onName }) {
   const submit = async (e) => {
     e.preventDefault();
     if (joining && !name.trim()) return fail(tr("Атыңызды жазыңыз."));
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return fail(tr("Email'иңизди толук жазыңыз, мисалы: example@mail.com"));
+    if (!resetting && !pass) return fail(tr("Сырсөзүңүздү жазыңыз."));
     if (joining && pass.length < MIN_PASS) return fail(tr("Сырсөз кеминде 6 белгиден турушу керек."));
     setError("");
     setBusy(true);
@@ -127,7 +129,7 @@ export function AuthScreen({ onName }) {
   };
 
   const mail = (
-    <AuthField id="a-email" icon={<MailIcon />} label="Email" type="email" inputMode="email" autoComplete={joining ? "email" : "username"} autoCapitalize="off" autoCorrect="off" spellCheck="false" placeholder="example@mail.com" value={email} onChange={setEmail} />
+    <AuthField id="a-email" icon={<MailIcon />} label="Email" type="text" inputMode="email" autoComplete={joining ? "email" : "username"} autoCapitalize="off" autoCorrect="off" spellCheck="false" placeholder="example@mail.com" value={email} onChange={setEmail} />
   );
 
   return (
@@ -168,7 +170,7 @@ export function AuthScreen({ onName }) {
             <button className="auth-link" type="button" onClick={() => setSent(false)}>{tr("Башка email жазуу")}</button>
           </div>
         ) : (
-          <form onSubmit={submit} onInput={() => setError("")} className="auth-form">
+          <form onSubmit={submit} onInput={() => setError("")} className="auth-form" noValidate>
             {joining && (
               <AuthField id="a-name" icon={<PersonIcon />} label={tr("Атыңыз")} type="text" autoComplete="name" value={name} onChange={setName} />
             )}

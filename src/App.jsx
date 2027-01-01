@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { DELIVERED, DELIVERING, fmt, parseMoney, parsePercent, summarize } from "./calc";
+import { DELIVERED, DELIVERING, fmt, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
 import { CopyButton } from "./CopyButton";
+import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { Sheet } from "./Sheet";
 import { BrandLogo, Chevron, ExitIcon, GearIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
@@ -25,138 +26,6 @@ const nowDateLabel = () => {
     return new Date().toISOString().slice(0, 16).replace("T", " ");
   }
 };
-
-function MoneyField({ id, label, value, onChange, placeholder, required }) {
-  const parsed = parseMoney(value);
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type="text" inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} required={required} />
-      {value.trim() && (
-        <span className={`field-hint ${Number.isNaN(parsed) ? "bad" : ""}`}>
-          {Number.isNaN(parsed) ? tr("Сумманы цифра менен жазыңыз, мисалы 1350000") : fmt(parsed)}
-        </span>
-      )}
-    </div>
-  );
-}
-
-// num — программанын ичиндеги катар саны, code — сайттагы узун номери (саптар катары сакталат).
-const digits = (text) => String(text ?? "").replace(/\D/g, "");
-const tenderName = (t) => t.code || tr("{n}-тендер", { n: t.num });
-const tenderAbout = (t) => [t.company, t.goods].filter(Boolean).join(", ");
-
-function TenderSheet({ tender, tenders, onSave, onClose }) {
-  const [code, setCode] = useState(tender?.code ?? "");
-  const [company, setCompany] = useState(tender?.company ?? "");
-  const [goods, setGoods] = useState(tender?.goods ?? "");
-  const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
-  const [won, setWon] = useState(tender ? String(tender.won).replace(".", ",") : "");
-  const [expense, setExpense] = useState(tender?.expense ? String(tender.expense).replace(".", ",") : "");
-  const [status, setStatus] = useState(tender?.status === DELIVERED ? DELIVERED : DELIVERING);
-  const [error, setError] = useState("");
-
-  const companies = [...new Set(tenders.map((t) => t.company).filter(Boolean))];
-
-  const submit = (e) => {
-    e.preventDefault();
-    const clean = digits(code);
-    const taxRate = parsePercent(tax || "0");
-    const wonSum = parseMoney(won);
-    const expenseSum = expense.trim() ? parseMoney(expense) : 0;
-    // Номери жок эски тендерди оңдогондо номер талап кылынбайт.
-    if (!clean && (!tender || tender.code || code.trim())) return setError(tr("Тендердин номерин цифра менен жазыңыз."));
-    if (clean.length > 30) return setError(tr("Номер өтө узун. Текшериңиз."));
-    if (clean && tenders.some((t) => t.code === clean && t.num !== tender?.num)) return setError(tr("Бул номердеги тендер мурунтан эле бар."));
-    if (!(taxRate >= 0 && taxRate <= 100)) return setError(tr("Салык 0дөн 100гө чейин болушу керек."));
-    if (!(wonSum > 0)) return setError(tr("Уткан сумманы текшериңиз."));
-    if (Number.isNaN(expenseSum)) return setError(tr("Чыгымды текшериңиз."));
-    onSave({
-      ...tender,
-      num: tender?.num ?? Math.max(0, ...tenders.map((t) => t.num)) + 1,
-      code: clean,
-      company: company.trim(),
-      goods: goods.trim(),
-      taxRate,
-      won: wonSum,
-      expense: expenseSum,
-      status,
-      closedInCash: tender?.closedInCash ?? false
-    });
-  };
-
-  return (
-    <Sheet title={tender ? tr("Тендерди өзгөртүү") : tr("Тендер кошуу")} onClose={onClose}>
-      <form onSubmit={submit} className="form">
-        <div className="field">
-          <label htmlFor="t-num">{tr("Тендердин номери")}</label>
-          <input id="t-num" className="code" type="text" inputMode="numeric" autoComplete="off" value={code} onChange={(e) => setCode(digits(e.target.value))} placeholder="26122231270149" required={!tender || Boolean(tender.code)} />
-          {code && <span className="field-hint">{tr("{n} цифра", { n: code.length })}</span>}
-        </div>
-        <div className="field">
-          <label htmlFor="t-company">{tr("Кайсы компания менен")}</label>
-          <input id="t-company" type="text" autoComplete="off" list="companies" value={company} onChange={(e) => setCompany(e.target.value)} placeholder={tr("Компаниянын аты")} />
-          <datalist id="companies">{companies.map((c) => <option key={c} value={c} />)}</datalist>
-        </div>
-        <div className="field">
-          <label htmlFor="t-goods">{tr("Кандай товар жеткирилет")}</label>
-          <input id="t-goods" type="text" autoComplete="off" value={goods} onChange={(e) => setGoods(e.target.value)} placeholder={tr("Мисалы: кеңсе эмереги")} />
-        </div>
-        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" required />
-        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" />
-        <div className="row-2 tax-status">
-          <div className="field">
-            <label htmlFor="t-tax">{tr("Салык, %")}</label>
-            <input id="t-tax" type="text" inputMode="decimal" value={tax} onChange={(e) => setTax(e.target.value)} />
-          </div>
-          <div className="field">
-            <label htmlFor="t-status">{tr("Абалы")}</label>
-            <select id="t-status" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value={DELIVERING}>{tr(DELIVERING)}</option>
-              <option value={DELIVERED}>{tr(DELIVERED)}</option>
-            </select>
-          </div>
-        </div>
-        {error && <div className="form-error" role="alert">{error}</div>}
-        <div className="sheet-actions">
-          <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
-          <button className="btn primary" type="submit">{tr("Сактоо")}</button>
-        </div>
-      </form>
-    </Sheet>
-  );
-}
-
-function DebtSheet({ debt, onSave, onClose }) {
-  const [amount, setAmount] = useState(debt ? String(debt.amount).replace(".", ",") : "");
-  const [reason, setReason] = useState(debt?.label ?? "");
-  const [error, setError] = useState("");
-
-  const submit = (e) => {
-    e.preventDefault();
-    const sum = parseMoney(amount);
-    if (!(sum > 0)) return setError(tr("Карыздын суммасын текшериңиз."));
-    if (!reason.trim()) return setError(tr("Себебин же күнүн жазыңыз."));
-    onSave({ amount: sum, label: reason.trim() });
-  };
-
-  return (
-    <Sheet title={debt ? tr("Карызды өзгөртүү") : tr("Карыз кошуу")} onClose={onClose}>
-      <form onSubmit={submit} className="form">
-        <MoneyField id="d-sum" label={tr("Сумма")} value={amount} onChange={setAmount} placeholder="20 000" required />
-        <div className="field">
-          <label htmlFor="d-why">{tr("Себеби же күнү")}</label>
-          <input id="d-why" type="text" value={reason} onChange={(e) => setReason(e.target.value)} placeholder={tr("Мисалы: 25-декабрь")} required />
-        </div>
-        {error && <div className="form-error" role="alert">{error}</div>}
-        <div className="sheet-actions">
-          <button className="btn secondary" type="button" onClick={onClose}>{tr("Жабуу")}</button>
-          <button className="btn primary" type="submit">{tr("Сактоо")}</button>
-        </div>
-      </form>
-    </Sheet>
-  );
-}
 
 function ConfirmSheet({ title, text, action, onConfirm, onClose }) {
   return (
