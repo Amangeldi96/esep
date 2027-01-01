@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
-import { createGlass } from "./glass";
+import { createGlass, TOGGLE } from "./glass";
 import { clamp, mix, reduced, spring } from "./motion";
 
 const H = 52; // тилкенин бийиктиги
@@ -180,43 +180,170 @@ export function Glide({ label, value, options, onChange }) {
   );
 }
 
-/** Айнек которгуч: басса да, сүйрөсө да которулат. */
+// iPhone'дун өз которгучунун өлчөмдөрү.
+const TRACK = { w: 63, h: 28 };
+const KNOB = { w: 37, h: 24 };
+const DROP = { w: 59, h: 39 }; // көтөрүлгөндөгү айнек
+const TOGGLE_BOX = { w: 96, h: 64 };
+const FROM = 2 + KNOB.w / 2;
+const TRAVEL = TRACK.w - FROM * 2;
+const OFF = [197, 196, 200];
+const ON = [101, 196, 102];
+
+/** Астындагы биринчи тунук эмес фон: айнек ошону көрсөтөт. */
+const paperUnder = (el) => {
+  for (let e = el.parentElement; e; e = e.parentElement) {
+    const color = getComputedStyle(e).backgroundColor;
+    if (color && !/^(transparent|rgba\(.*, 0\))$/.test(color)) return color;
+  }
+  return "#fff";
+};
+
+/** Которгуч: басканда тунук айнек болуп көтөрүлөт, басса да, сүйрөсө да которулат. */
 export function GlassToggle({ label, checked, onChange }) {
+  const track = useRef(null);
   const knob = useRef(null);
+  const canvas = useRef(null);
+  const glass = useRef(undefined);
   const drag = useRef(null);
   const skipClick = useRef(false);
-  const TRAVEL = 22;
+  const m = useRef({ k: [checked ? 1 : 0, 0], p: [0, 0], tone: checked ? 1 : 0, to: checked ? 1 : 0, held: false, paper: "#fff", raf: 0, last: 0 }).current;
+
+  const paint = () => {
+    const p = clamp(m.p[0], -0.1, 1.12);
+    const near = clamp(p, 0, 1);
+    const k = m.k[0];
+    const pull = Math.min(Math.abs(m.k[1]) * 0.45, 7) * near;
+    const w = mix(KNOB.w, DROP.w, p) + pull;
+    const h = mix(KNOB.h, DROP.h, p) - pull * 0.4;
+    const x = FROM + TRAVEL * k + (k - 0.5) * 11 * near;
+    const color = `rgb(${OFF.map((c, i) => Math.round(mix(c, ON[i], m.tone))).join(",")})`;
+    track.current.style.background = color;
+    const el = knob.current;
+    el.style.width = `${w}px`;
+    el.style.height = `${h}px`;
+    el.style.transform = `translate3d(${x - w / 2}px, ${(TRACK.h - h) / 2}px, 0)`;
+    el.style.setProperty("--p", near.toFixed(3));
+    let drawn = false;
+    if (near > 0.01 && glass.current) {
+      glass.current.captureTrack(TRACK.w, TRACK.h, m.paper, color);
+      drawn = glass.current.draw(x, TRACK.h / 2, w, h, near);
+    }
+    canvas.current.style.opacity = drawn ? clamp(near * 3, 0, 1) : 0;
+    canvas.current.style.transform = `translate3d(${x - TOGGLE_BOX.w / 2}px, ${(TRACK.h - TOGGLE_BOX.h) / 2}px, 0)`;
+  };
+
+  const tick = (now) => {
+    let dt = Math.min(0.034, (now - m.last) / 1000);
+    m.last = now;
+    for (; dt > 0; dt -= 0.004) {
+      const step = Math.min(dt, 0.004);
+      const lifted = m.held || Math.abs(m.to - m.k[0]) > 0.12 ? 1 : 0;
+      spring(m.k, m.to, m.held ? 1200 : 420, m.held ? 62 : 34, step);
+      spring(m.p, lifted, lifted ? 900 : 380, lifted ? 46 : 31, step);
+      m.tone += ((m.k[0] > 0.5 ? 1 : 0) - m.tone) * Math.min(1, step * 16);
+    }
+    const end = m.k[0] > 0.5 ? 1 : 0;
+    if (!m.held && Math.abs(m.to - m.k[0]) < 0.003 && Math.abs(m.k[1]) < 0.03 && Math.abs(m.p[0]) < 0.003 && Math.abs(m.p[1]) < 0.03 && Math.abs(end - m.tone) < 0.01) {
+      m.k = [m.to, 0];
+      m.p = [0, 0];
+      m.tone = end;
+      m.raf = 0;
+    } else {
+      m.raf = requestAnimationFrame(tick);
+    }
+    paint();
+  };
+
+  const run = () => {
+    if (reduced()) {
+      if (m.held) return;
+      m.k = [m.to, 0];
+      m.tone = m.to;
+      paint();
+    } else if (!m.raf) {
+      if (glass.current === undefined) {
+        try {
+          glass.current = createGlass(canvas.current, TOGGLE_BOX, TOGGLE);
+        } catch {
+          glass.current = null;
+        }
+      }
+      m.paper = paperUnder(track.current);
+      m.last = performance.now();
+      m.raf = requestAnimationFrame(tick);
+    }
+  };
+
+  useLayoutEffect(() => {
+    paint();
+    return () => {
+      cancelAnimationFrame(m.raf);
+      m.raf = 0;
+      glass.current?.free();
+      glass.current = undefined;
+    };
+  }, []);
+  useEffect(() => {
+    const to = checked ? 1 : 0;
+    if (m.held || m.to === to) return;
+    m.to = to;
+    run();
+  }, [checked]);
+
   const down = (e) => {
     if (!e.isPrimary || e.button > 0) return;
     skipClick.current = false;
-    drag.current = { from: e.clientX, moved: false, k: checked ? 1 : 0 };
+    drag.current = { id: e.pointerId, from: e.clientX, moved: false };
+    m.held = true;
+    run();
   };
   const move = (e) => {
     const d = drag.current;
-    if (!d) return;
+    if (!d || d.id !== e.pointerId) return;
     const dx = e.clientX - d.from;
-    if (!d.moved && Math.abs(dx) < 6) return;
+    if (!d.moved && Math.abs(dx) < 5) return;
     if (!d.moved) e.currentTarget.setPointerCapture(e.pointerId);
     d.moved = true;
-    d.k = clamp((checked ? 1 : 0) + dx / TRAVEL, 0, 1);
-    knob.current.style.setProperty("--k", d.k);
+    m.to = clamp((checked ? 1 : 0) + dx / TRAVEL, 0, 1);
   };
-  const end = (commit) => {
+  const end = (e, commit) => {
     const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
     drag.current = null;
-    knob.current.style.removeProperty("--k");
-    if (!d?.moved) return;
-    skipClick.current = true;
-    if (commit && d.k > 0.5 !== checked) onChange(!checked);
+    m.held = false;
+    const next = d.moved && commit ? m.to > 0.5 : checked;
+    m.to = next ? 1 : 0;
+    if (d.moved) {
+      skipClick.current = true;
+      if (next !== checked) onChange(next);
+    }
+    run();
   };
   const click = () => {
     if (skipClick.current) skipClick.current = false;
     else onChange(!checked);
   };
+
   return (
-    <button type="button" role="switch" aria-checked={checked} className="switch" onClick={click} onPointerDown={down} onPointerMove={move} onPointerUp={() => end(true)} onPointerCancel={() => end(false)}>
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      className="switch"
+      onClick={click}
+      onPointerDown={down}
+      onPointerMove={move}
+      onPointerUp={(e) => end(e, true)}
+      onPointerCancel={(e) => end(e, false)}
+      onPointerLeave={(e) => drag.current && !drag.current.moved && end(e, false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
       <span>{label}</span>
-      <i ref={knob} aria-hidden="true"><b /></i>
+      <i ref={track} aria-hidden="true">
+        <b ref={knob} />
+        <canvas ref={canvas} style={{ width: TOGGLE_BOX.w, height: TOGGLE_BOX.h }} />
+      </i>
     </button>
   );
 }

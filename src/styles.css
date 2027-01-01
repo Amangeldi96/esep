@@ -470,10 +470,10 @@ h1, h2, p, dl, dd { margin: 0; }
 .calendar-days [aria-pressed="true"] { background: var(--blue); color: #fff; font-weight: 700; }
 
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 44px; font-size: 16px; text-align: left; touch-action: pan-y; }
-.switch i { --k: 0; flex: none; position: relative; width: 62px; height: 32px; border-radius: 16px; background: #d2d0da; box-shadow: inset 0 1px 3px rgba(30, 28, 50, 0.16); transition: background 0.25s; }
-.switch[aria-checked="true"] i { --k: 1; background: var(--blue); }
-.switch b { position: absolute; top: 2px; left: 2px; width: 36px; height: 28px; border-radius: 14px; background: #fff; box-shadow: 0 2px 6px rgba(13, 13, 15, 0.22), inset 0 0 0 0.5px rgba(13, 13, 15, 0.06); transform: translateX(calc(var(--k) * 22px)); transition: transform 0.34s var(--ease), background 0.2s, box-shadow 0.2s; }
-.switch:active b { transform: translateX(calc(var(--k) * 22px)) scale(1.3, 1.36); background: linear-gradient(180deg, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0.2) 45%, rgba(255, 255, 255, 0.5)); box-shadow: 0 5px 14px rgba(13, 13, 15, 0.2), inset 0 0 0 0.6px rgba(13, 13, 15, 0.2), inset 0 1.5px 2px #fff, inset 0 -1.5px 2px rgba(255, 255, 255, 0.9); transition: transform 0.14s ease-out, background 0.14s, box-shadow 0.14s; }
+.switch i { flex: none; position: relative; width: 63px; height: 28px; border-radius: 14px; background: #c5c4c8; }
+.switch b { position: absolute; top: 0; left: 0; width: 37px; height: 24px; border-radius: 999px; background: #fff; will-change: transform, width, height; }
+.switch b::before { content: ""; position: absolute; inset: 0; border-radius: inherit; opacity: var(--p, 0); box-shadow: 0 7px 14px rgba(13, 13, 15, 0.16), 0 1px 4px rgba(13, 13, 15, 0.1); }
+.switch canvas { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; will-change: transform; }
 .form-error { padding: 11px 14px; border-radius: 14px; background: var(--red-soft); color: var(--red); font-size: 14px; font-weight: 600; }
 .row-2, .sheet-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
