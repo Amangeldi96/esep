@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useState } from "react";
+import { FileViewer } from "./FileViewer";
 import { CloseIcon, DownloadIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { downloadOf, extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
@@ -22,6 +23,7 @@ function Badge({ file }) {
 
 /** Тендердин файлдары: басканда ачылат, жаңысы ылдыйкы саптан кошулат. */
 export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }) {
+  const [viewing, setViewing] = useState(null);
   if (!canEdit && !files.length) return null;
   return (
     <section>
@@ -29,12 +31,12 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
       <div className="group files">
         {files.map((f) => (
           <div className="file" key={f.id}>
-            <a className="file-main" href={f.url} target="_blank" rel="noopener noreferrer">
+            <button type="button" className="file-main" onClick={() => setViewing(f)}>
               <Badge file={f} />
               <span><b>{f.name}</b><small>{sizeText(f.size)}</small></span>
-            </a>
+            </button>
             <a className="file-tool" href={downloadOf(f)} target="_blank" rel="noopener noreferrer" aria-label={tr("«{name}» файлын жүктөп алуу", { name: f.name })}><DownloadIcon /></a>
-            {canEdit && <button type="button" aria-label={tr("«{name}» файлын өчүрүү", { name: f.name })} onClick={() => onDelete(f)}><TrashIcon /></button>}
+            {canEdit && <button type="button" className="file-tool quiet" aria-label={tr("«{name}» файлын өчүрүү", { name: f.name })} onClick={() => onDelete(f)}><TrashIcon /></button>}
           </div>
         ))}
         {jobs.map((j) => (
@@ -48,8 +50,8 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
                   : <><small>{tr("Жүктөлүүдө, {n}%", { n: Math.round(j.part * 100) })}</small><i className="file-bar"><i style={{ width: `${j.part * 100}%` }} /></i></>}
               </span>
             </div>
-            {j.error && j.error !== "big" && <button type="button" aria-label={tr("Кайра жүктөө")} onClick={() => onRetry(j)}><RetryIcon /></button>}
-            <button type="button" aria-label={tr("Жүктөөнү токтотуу")} onClick={() => onDrop(j.id)}><CloseIcon /></button>
+            {j.error && j.error !== "big" && <button type="button" className="file-tool quiet" aria-label={tr("Кайра жүктөө")} onClick={() => onRetry(j)}><RetryIcon /></button>}
+            <button type="button" className="file-tool quiet" aria-label={tr("Жүктөөнү токтотуу")} onClick={() => onDrop(j.id)}><CloseIcon /></button>
           </div>
         ))}
         {canEdit && (
@@ -59,6 +61,7 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
           </button>
         )}
       </div>
+      {viewing && <FileViewer file={viewing} onClose={() => setViewing(null)} />}
     </section>
   );
 }

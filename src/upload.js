@@ -22,12 +22,28 @@ export function toRecord(res, name, size) {
     name,
     size: res.bytes || size || 0,
     url: heic ? res.secure_url.replace(/\.\w+$/, ".jpg") : res.secure_url,
-    image
+    image,
+    ...(res.format === "pdf" && res.pages > 0 && { pages: res.pages })
   };
 }
 // Ачпай, түзмөккө сактоочу шилтеме; аты Cloudinary'де сакталган баштапкы ат болот.
 export const downloadOf = (file) => file.url.replace("/upload/", "/upload/fl_attachment/");
 export const thumbOf = (file) => (file.image ? file.url.replace("/upload/", "/upload/c_fill,w_132,h_132,q_auto/") : null);
+
+const OFFICE = /^(docx?|xlsx?|pptx?)$/;
+/**
+ * Терезеде кантип көрсөтүлөт. PDF'тин ар бир барагын Cloudinary сүрөт кылып берет:
+ * iPhone терезенин ичинде PDF'тин биринчи барагын гана көрсөтөт.
+ */
+export function previewOf(file) {
+  const sized = (extra) => file.url.replace("/upload/", `/upload/${extra}c_limit,w_1600,q_auto/`);
+  if (file.image) return { kind: "image", pages: 1, page: () => sized("") };
+  if (/\/image\/upload\/.*\.pdf$/i.test(file.url)) {
+    return { kind: "pdf", pages: file.pages ?? 0, page: (n) => sized(`pg_${n},`).replace(/\.pdf$/i, ".jpg") };
+  }
+  if (OFFICE.test(extOf(file.url))) return { kind: "office", src: `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(file.url)}` };
+  return { kind: "none" };
+}
 
 /** Телефондун файл тандоосун ачат. Браузердин өз баскычы экранда көрүнбөйт. */
 export function pickFiles(onPick) {
