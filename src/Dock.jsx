@@ -22,7 +22,7 @@ const Items = ({ items }) => items.map((item) => (
   </span>
 ));
 
-export function Dock({ items, tab, onSelect, onAdd, canAdd }) {
+export function Dock({ items, tab, onSelect, onAdd, canAdd, adding }) {
   const index = items.findIndex((n) => n.id === tab);
   const pill = useRef(null);
   const lens = useRef(null);
@@ -185,7 +185,7 @@ export function Dock({ items, tab, onSelect, onAdd, canAdd }) {
         </span>
         <canvas className="lens-glass" ref={glassCanvas} aria-hidden="true" />
       </nav>
-      <button type="button" className="dock-add glass" ref={add} onClick={onAdd} disabled={!canAdd} aria-label="Кошуу">
+      <button type="button" className={`dock-add glass ${adding ? "adding" : ""}`} ref={add} onClick={onAdd} disabled={!canAdd} aria-label={adding ? "Жабуу" : "Кошуу"} aria-expanded={adding}>
         <AddIcon />
       </button>
     </div>

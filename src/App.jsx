@@ -1,16 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  signOut,
-  updateProfile
-} from "firebase/auth";
+import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
 import { DELIVERED, DELIVERING, fmt, parseMoney, parsePercent, summarize } from "./calc";
 import { useLedger } from "./useLedger";
 import { Dock } from "./Dock";
-import { BrandLogo, Chevron, MoreIcon } from "./icons";
+import { AuthScreen } from "./AuthScreen";
+import { BrandLogo, Chevron, TabIcon } from "./icons";
 
 const NAV_ITEMS = [
   { id: "overview", label: "Башкы" },
@@ -26,27 +21,6 @@ const nowDateLabel = () => {
     return new Date().toISOString().slice(0, 16).replace("T", " ");
   }
 };
-
-function getAuthErrorMessage(code) {
-  switch (code) {
-    case "auth/invalid-email":
-      return "Email дареги туура эмес жазылды.";
-    case "auth/user-not-found":
-    case "auth/wrong-password":
-    case "auth/invalid-credential":
-      return "Email же сырсөз туура эмес.";
-    case "auth/email-already-in-use":
-      return "Бул email менен аккаунт мурунтан эле бар.";
-    case "auth/weak-password":
-      return "Сырсөз кеминде 6 белгиден турушу керек.";
-    case "auth/too-many-requests":
-      return "Өтө көп аракет болду. Бир аздан кийин кайра кириңиз.";
-    case "auth/network-request-failed":
-      return "Интернет байланышын текшериңиз.";
-    default:
-      return "Кирүү ишке ашкан жок. Кайра аракет кылып көрүңүз.";
-  }
-}
 
 function Sheet({ title, onClose, children }) {
   const ref = useRef(null);
@@ -200,76 +174,30 @@ function ConfirmSheet({ title, text, action, onConfirm, onClose }) {
   );
 }
 
-function AuthScreen({ onName }) {
-  const [mode, setMode] = useState("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [pass, setPass] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setError("");
-    setBusy(true);
-    try {
-      if (mode === "login") {
-        await signInWithEmailAndPassword(auth, email.trim(), pass);
-      } else {
-        const cred = await createUserWithEmailAndPassword(auth, email.trim(), pass);
-        if (name.trim()) {
-          onName(name.trim());
-          await updateProfile(cred.user, { displayName: name.trim() });
-        }
-      }
-    } catch (err) {
-      setError(getAuthErrorMessage(err?.code));
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const choose = (next) => {
-    setMode(next);
-    setError("");
-  };
+function AddDial({ open, onClose, onPick }) {
+  const first = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    first.current?.focus({ preventScroll: true });
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
-    <main className="auth-wrap">
-      <div className="auth-card">
-        <div className="auth-brand">
-          <BrandLogo />
-          <div>
-            <h1 className="brand-name">ЭСЕП</h1>
-            <div className="brand-tag">Тендер. Пайда. Көзөмөл.</div>
-          </div>
-        </div>
-        <div className="auth-tabs">
-          <button type="button" aria-pressed={mode === "login"} onClick={() => choose("login")}>Кирүү</button>
-          <button type="button" aria-pressed={mode === "register"} onClick={() => choose("register")}>Катталуу</button>
-        </div>
-        <form onSubmit={submit} className="form">
-          {mode === "register" && (
-            <div className="field">
-              <label htmlFor="a-name">Атыңыз</label>
-              <input id="a-name" type="text" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} required />
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="a-email">Email</label>
-            <input id="a-email" type="email" autoComplete="email" placeholder="example@mail.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
-          </div>
-          <div className="field">
-            <label htmlFor="a-pass">Сырсөз</label>
-            <input id="a-pass" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} placeholder="Кеминде 6 белги" value={pass} onChange={(e) => setPass(e.target.value)} required />
-          </div>
-          {error && <div className="form-error" role="alert">{error}</div>}
-          <button className="btn primary full" type="submit" disabled={busy}>
-            {busy ? "Күтө туруңуз..." : mode === "login" ? "Кирүү" : "Аккаунт түзүү"}
-          </button>
-        </form>
+    <div className={`dial ${open ? "open" : ""}`}>
+      <div className="dial-veil" onClick={onClose} />
+      <div className="dial-items">
+        <button type="button" ref={first} onClick={() => onPick("tender")}>
+          <span className="dial-label">Тендер кошуу</span>
+          <span className="dial-ball"><TabIcon id="tenders" /></span>
+        </button>
+        <button type="button" onClick={() => onPick("debt")}>
+          <span className="dial-label">Карыз кошуу</span>
+          <span className="dial-ball"><TabIcon id="debt" /></span>
+        </button>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -333,7 +261,7 @@ export default function App() {
   const [newName, setNewName] = useState("");
   const [tab, setTab] = useState("overview");
   const [openId, setOpenId] = useState(null);
-  const [menu, setMenu] = useState(null); // "more" | "add"
+  const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
 
   const ledger = useLedger(user?.uid);
@@ -346,33 +274,21 @@ export default function App() {
     if (!next) setNewName("");
   }), []);
 
-  useEffect(() => {
-    if (!menu) return undefined;
-    const onKey = (e) => e.key === "Escape" && setMenu(null);
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [menu]);
-
   if (authLoading) return <div className="loading-screen">Жүктөлүүдө...</div>;
   if (!user) return <AuthScreen onName={setNewName} />;
 
   const open = (next) => {
-    setMenu(null);
+    setDialOpen(false);
     setSheet(next);
   };
   const closeSheet = () => setSheet(null);
   const goTo = (id) => {
     setTab(id);
-    setMenu(null);
+    setDialOpen(false);
     window.scrollTo(0, 0);
   };
-  const add = () => {
-    if (tab === "debt") open({ type: "debt" });
-    else if (tab === "tenders") open({ type: "tender" });
-    else setMenu(menu === "add" ? null : "add");
-  };
   const logout = async () => {
-    setMenu(null);
+    setDialOpen(false);
     await signOut(auth);
     setTab("overview");
     setOpenId(null);
@@ -419,12 +335,6 @@ export default function App() {
 
   const name = user.displayName || newName || user.email?.split("@")[0] || "Колдонуучу";
   const loading = ledger.load === "loading";
-  const addItems = (
-    <>
-      <button className="pop-item" type="button" disabled={!canEdit} onClick={() => open({ type: "tender" })}>Тендер кошуу</button>
-      <button className="pop-item" type="button" disabled={!canEdit} onClick={() => open({ type: "debt" })}>Карыз кошуу</button>
-    </>
-  );
 
   return (
     <div className="app-shell">
@@ -445,22 +355,10 @@ export default function App() {
           <button type="button" className="btn primary nav-cta" disabled={!canEdit} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
             {tab === "debt" ? "Карыз кошуу" : "Тендер кошуу"}
           </button>
-          <button type="button" className="round glass" onClick={() => setMenu(menu === "more" ? null : "more")} aria-label="Кошумча меню" aria-expanded={menu === "more"}>
-            <MoreIcon />
-          </button>
         </div>
       </header>
 
-      {menu && <div className="popover-backdrop" onClick={() => setMenu(null)} />}
-      {menu === "more" && (
-        <div className="nav-popover">
-          {addItems}
-          <hr />
-          <button className="pop-item danger" type="button" disabled={!canEdit || !(tenders.length + debts.length)} onClick={askClear}>Бардык эсепти өчүрүү</button>
-          <button className="pop-item" type="button" onClick={logout}>Аккаунттан чыгуу</button>
-        </div>
-      )}
-      {menu === "add" && <div className="nav-popover from-bottom">{addItems}</div>}
+      <AddDial open={dialOpen} onClose={() => setDialOpen(false)} onPick={(type) => open({ type })} />
 
       <main className="container">
         <Notices ledger={ledger} />
@@ -603,12 +501,17 @@ export default function App() {
                 </tbody>
               </table>
             </div>
-            <button className="btn danger full" type="button" onClick={logout}>Аккаунттан чыгуу</button>
+            <div className="group">
+              <button className="row" type="button" onClick={logout}><b>Аккаунттан чыгуу</b></button>
+              {canEdit && tenders.length + debts.length > 0 && (
+                <button className="row danger" type="button" onClick={askClear}><b>Бардык эсепти өчүрүү</b></button>
+              )}
+            </div>
           </>
         )}
       </main>
 
-      <Dock items={NAV_ITEMS} tab={tab} onSelect={goTo} onAdd={add} canAdd={canEdit} />
+      <Dock items={NAV_ITEMS} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} onSave={saveTender} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}

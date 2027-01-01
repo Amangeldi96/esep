@@ -24,13 +24,7 @@ export const TabIcon = ({ id }) => (
 export const AddIcon = () => (
   <svg viewBox="0 0 26 26" width="27" height="27" fill="none" stroke="currentColor" strokeLinecap="round" aria-hidden="true">
     <path d="M1.500 8.500V6A4.500 4.500 0 0 1 6 1.500h2.500M17.500 1.500H20A4.500 4.500 0 0 1 24.500 6v2.500M24.500 17.500V20a4.500 4.500 0 0 1-4.500 4.500h-2.500M8.500 24.500H6A4.500 4.500 0 0 1 1.500 20v-2.500" strokeWidth="2" />
-    <path d="M13 8v10M8 13h10" strokeWidth="3.200" />
-  </svg>
-);
-
-export const MoreIcon = () => (
-  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">
-    {[5, 12, 19].flatMap((y) => [5, 12, 19].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="2" />))}
+    <path className="plus" d="M13 8v10M8 13h10" strokeWidth="3.200" />
   </svg>
 );
 
