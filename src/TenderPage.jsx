@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, STATUSES, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
-import { Segmented, Switch } from "./fields";
+import { Segmented } from "./fields";
 import { Files } from "./Files";
 import { BackIcon, CheckIcon, Chevron, NoIcon } from "./icons";
 import { dayText, tenderDay } from "./dates";
@@ -100,8 +100,6 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
               onChange={(status) => onPatch({ status })}
               options={STATUSES.map((id) => ({ id, label: tr(id) }))}
             />
-            {!failed && <Switch label={tr("Үлүш эсептешилди")} checked={Boolean(t.closedInCash)} onChange={(closedInCash) => onPatch({ closedInCash })} />}
-            {!failed && <small>{tr("Эсептешилген үлүш карызга каршы кошулбайт.")}</small>}
           </div>
           <div className="page-actions">
             <button className="btn primary" type="button" onClick={onEdit}>{tr("Өзгөртүү")}</button>

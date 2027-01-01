@@ -24,15 +24,14 @@ test("тендердин үлүшү", () => {
   assert.equal(calcTender({ won: 100, taxRate: 0, expense: 500 }).share30, 0);
 });
 
-test("эсептешилген тендер карызга каршы кошулбайт", () => {
+test("баардык үлүш карызга каршы кошулат, эски «эсептешилди» белгиси таасир этпейт", () => {
   const tenders = [
     { num: 1, won: 1000, taxRate: 0, expense: 0, closedInCash: true },
     { num: 2, won: 2000, taxRate: 0, expense: 0, closedInCash: false }
   ];
   const s = summarize(tenders, [{ amount: 500 }]);
   assert.equal(s.totalShare, 900);
-  assert.equal(s.openShare, 600);
-  assert.equal(s.left, 100);
+  assert.equal(s.left, 400);
   assert.equal(s.cleared, true);
 });
 
@@ -41,7 +40,6 @@ test("ишке ашпаган тендердин үлүшү эсепке кир�
   const s = summarize([ok, { num: 2, won: 5000, taxRate: 0, expense: 0, status: FAILED }], [{ amount: 100 }]);
   assert.equal(s.list.length, 2);
   assert.equal(s.totalShare, 300);
-  assert.equal(s.openShare, 300);
   assert.equal(s.left, 200);
   assert.equal(statusOf({}), "Жеткирилүүдө");
   assert.equal(statusOf({ status: FAILED }), FAILED);

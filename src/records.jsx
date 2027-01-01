@@ -76,8 +76,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
       taxRate,
       won: wonSum,
       expense: expenseSum,
-      status,
-      closedInCash: tender?.closedInCash ?? false
+      status
     });
   };
 

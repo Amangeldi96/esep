@@ -89,15 +89,13 @@ export function summarize(tenders, debts) {
   });
   const sum = (items) => round2(items.reduce((s, x) => s + x.share30, 0));
   const totalShare = sum(list);
-  const openShare = sum(list.filter((x) => !x.t.closedInCash));
   const debt = round2(debts.reduce((s, d) => s + safe(d.amount), 0));
   return {
     list,
     totalShare,
-    openShare,
     debt,
-    remainingDebt: round2(Math.max(0, debt - openShare)),
-    cleared: openShare >= debt,
-    left: round2(openShare - debt)
+    remainingDebt: round2(Math.max(0, debt - totalShare)),
+    cleared: totalShare >= debt,
+    left: round2(totalShare - debt)
   };
 }

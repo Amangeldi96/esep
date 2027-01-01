@@ -121,16 +121,16 @@ function Notices({ ledger }) {
 }
 
 function Balance({ calc }) {
-  const top = Math.max(calc.openShare, calc.debt, 1);
+  const top = Math.max(calc.totalShare, calc.debt, 1);
   return (
     <section className="balance">
       <h1>{calc.left < 0 ? tr("Карызды жабууга жетпейт") : tr("Таза калдык")}</h1>
       <div className={`balance-sum ${calc.left < 0 ? "minus" : ""}`}>{fmt(Math.abs(calc.left))}</div>
       <dl className="scale">
         <div>
-          <dt>{tr("Ачык үлүш")}</dt>
-          <dd>{fmt(calc.openShare)}</dd>
-          <span className="bar"><i className="share" style={{ width: `${(calc.openShare / top) * 100}%` }} /></span>
+          <dt>{tr("Жалпы үлүш")}</dt>
+          <dd>{fmt(calc.totalShare)}</dd>
+          <span className="bar"><i className="share" style={{ width: `${(calc.totalShare / top) * 100}%` }} /></span>
         </div>
         <div>
           <dt>{tr("Карыз")}</dt>
@@ -342,7 +342,7 @@ export default function App() {
                   {active.slice(0, 3).map(({ t, share30 }) => (
                     <button className="row" type="button" key={t.num} onClick={() => showTender(t)}>
                       <span><b className="code">{tenderName(t)}</b><small>{[tenderWhen(t), tenderAbout(t) || tr(statusOf(t))].filter(Boolean).join(", ")}</small></span>
-                      <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>
+                      <span className="sum blue">{fmt(share30)}</span>
                     </button>
                   ))}
                   {!active.length && <div className="empty">{tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
@@ -418,9 +418,9 @@ export default function App() {
                       <span>
                         {t.goods && <small>{t.goods}</small>}
                         {tenderWhen(t) && <small>{tenderWhen(t)}</small>}
-                        <small className={isFailed(t) ? "failed" : ""}>{tr(statusOf(t))}{t.closedInCash && !isFailed(t) ? `, ${tr("эсептешилди")}` : ""}</small>
+                        <small className={isFailed(t) ? "failed" : ""}>{tr(statusOf(t))}</small>
                       </span>
-                      {!isFailed(t) && <span className={`sum ${t.closedInCash ? "quiet" : "blue"}`}>{fmt(share30)}</span>}
+                      {!isFailed(t) && <span className="sum blue">{fmt(share30)}</span>}
                     </div>
                   </div>
                 ))}
@@ -435,7 +435,7 @@ export default function App() {
           <>
             <div className="page-head">
               <h1>{tr("Карыз")}</h1>
-              <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, ачык үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
+              <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
             </div>
             <div className="group">
               {debtsByDay(debts).map((d) => {
@@ -477,7 +477,6 @@ export default function App() {
                 <tbody>
                   <tr><td>{tr("Тендерлер")}</td><td>{active.length}</td></tr>
                   <tr><td>{tr("Жалпы үлүш")}</td><td>{fmt(calc.totalShare)}</td></tr>
-                  <tr><td>{tr("Ачык үлүш")}</td><td>{fmt(calc.openShare)}</td></tr>
                   <tr><td>{tr("Карыз")}</td><td>{fmt(calc.debt)}</td></tr>
                   <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? tr("Жетпей жатат") : tr("Таза калдык")}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
                 </tbody>

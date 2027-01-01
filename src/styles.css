@@ -233,7 +233,6 @@ h1, h2, p, dl, dd { margin: 0; }
 .copy.fail { color: var(--red); }
 .sum { flex: none; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .sum.blue { color: var(--blue); }
-.sum.quiet { color: var(--quiet); font-weight: 600; }
 .acc-chev { flex: none; width: 16px; height: 16px; color: var(--quiet); transition: transform 0.2s ease; }
 .open .acc-chev { transform: rotate(180deg); }
 
