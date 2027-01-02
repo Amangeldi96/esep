@@ -555,9 +555,9 @@ export default function App() {
             <span className="brand-tag">{tr("Тендер. Пайда. Көзөмөл.")}</span>
           </span>
         </button>
-        <nav className="nav-center glass" aria-label={tr("Негизги меню")}>
+        <nav className="nav-center" aria-label={tr("Негизги меню")}>
           {nav.map((item) => (
-            <button key={item.id} type="button" aria-current={tab === item.id ? "page" : undefined} onClick={() => goTo(item.id)}>{item.label}</button>
+            <button key={item.id} type="button" aria-current={tab === item.id ? "page" : undefined} onClick={() => goTo(item.id)}><TabIcon id={item.id} /><span>{item.label}</span></button>
           ))}
         </nav>
         <div className="nav-right">

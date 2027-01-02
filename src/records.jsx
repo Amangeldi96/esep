@@ -8,6 +8,7 @@ import { CloseIcon, PlusIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
 import { StatusButtons } from "./Status";
+import { Totals } from "./Totals";
 
 // num — программанын ичиндеги катар саны, code — сайттагы узун номери (саптар катары сакталат).
 export const CODE_LENGTH = 14;
@@ -96,55 +97,64 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   };
 
   return (
-    <Sheet title={tender ? tr("Тендерди өзгөртүү") : tr("Тендер кошуу")} onClose={onClose}>
+    <Sheet title={tender ? tr("Тендерди өзгөртүү") : tr("Тендер кошуу")} onClose={onClose} className="tender-sheet">
       <form onSubmit={submit} onInput={error.clear} className="form" noValidate>
-        <Field
-          id="t-num"
-          className="code"
-          label={tr("Тендердин номери")}
-          inputMode="numeric"
-          value={code}
-          onChange={(text) => setCode(digits(text).slice(0, 30))}
-          placeholder="26122231270149"
-          error={error.of("t-num")}
-          hint={code ? tr("{n} / {all} цифра", { n: code.length, all: CODE_LENGTH }) : ""}
-          hintClass={code.length === CODE_LENGTH ? "good" : code.length > CODE_LENGTH ? "bad" : ""}
-        />
-        <FolderPicker names={folders} value={company} onChange={(name) => { setCompany(name); error.clear(); }} error={error.of("t-company")} />
-        <Field id="t-org" label={tr("Мекеме")} value={org} onChange={setOrg} placeholder={tr("Тендерди жарыялаган мекеме")} />
-        <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={lots[0].name} onChange={(name) => setLot(0, { name })} placeholder={tr("Мисалы: кеңсе эмереги")} />
-        <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
-        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={lots[0].sum} onChange={(sum) => setLot(0, { sum })} placeholder="1 350 000" error={error.of("t-won")} />
-        {lots.slice(1).map((l, k) => {
-          const i = k + 1;
-          return (
-            <div className="lot-box" key={i}>
-              <div className="lot-head"><b>{tr("{n}-лот", { n: i + 1 })}</b><button type="button" aria-label={tr("Лотту алып салуу")} onClick={() => { error.clear(); setLots(lots.filter((_, x) => x !== i)); }}><CloseIcon /></button></div>
-              <Field id={`t-goods-${i}`} label={tr("Лот аталышы")} value={l.name} onChange={(name) => setLot(i, { name })} />
-              <MoneyField id={`t-won-${i}`} label={tr("Суммасы")} value={l.sum} onChange={(sum) => setLot(i, { sum })} placeholder="1 350 000" error={error.of(`t-won-${i}`)} />
-            </div>
-          );
-        })}
-        <button className="btn secondary with-icon" type="button" onClick={() => setLots([...lots, { name: "", sum: "" }])}><PlusIcon />{tr("Лот кошуу")}</button>
-        <MoneyField id="t-paid" label={tr("Төлөнгөн суммалар")} value={paid} onChange={setPaid} placeholder="0" error={error.of("t-paid")} />
-        <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
-        <div className="row-2">
-          <Field id="t-tax" label={tr("Салык, %")} inputMode="decimal" value={tax} onChange={setTax} error={error.of("t-tax")} />
-          <Field id="t-share" label={tr("Үлүшүңүз, %")} inputMode="decimal" value={share} onChange={setShare} error={error.of("t-share")} />
-        </div>
-        {GUARANTEES.map((g) => (
-          <MoneyCheck
-            key={g.id}
-            id={`t-${g.id}`}
-            label={g.label}
-            on={held[g.id].on}
-            onToggle={(on) => toggle(g.id, on)}
-            value={held[g.id].sum}
-            onChange={(sum) => setOne(g.id, { sum })}
-            error={error.of(`t-${g.id}`)}
+        <div className="tf-id">
+          <Field
+            id="t-num"
+            className="code"
+            label={tr("Тендердин номери")}
+            inputMode="numeric"
+            value={code}
+            onChange={(text) => setCode(digits(text).slice(0, 30))}
+            placeholder="26122231270149"
+            error={error.of("t-num")}
+            hint={code ? tr("{n} / {all} цифра", { n: code.length, all: CODE_LENGTH }) : ""}
+            hintClass={code.length === CODE_LENGTH ? "good" : code.length > CODE_LENGTH ? "bad" : ""}
           />
-        ))}
-        <div className="apart-box"><Switch label={tr("Таблица цен")} checked={priceTable} onChange={setPriceTable} /></div>
+          <FolderPicker names={folders} value={company} onChange={(name) => { setCompany(name); error.clear(); }} error={error.of("t-company")} />
+        </div>
+        <div className="calc-box">
+          <div className="calc-pair">
+            <MoneyField id="t-won" label={lots.length > 1 ? tr("{n}-лоттун суммасы", { n: 1 }) : tr("Канчага уттуңуз")} value={lots[0].sum} onChange={(sum) => setLot(0, { sum })} placeholder="1 350 000" error={error.of("t-won")} />
+            <MoneyField id="t-exp" label={tr("Канча чыгым кетти")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
+          </div>
+          <div className="row-2">
+            <Field id="t-tax" label={tr("Салык, %")} inputMode="decimal" value={tax} onChange={setTax} error={error.of("t-tax")} />
+            <Field id="t-share" label={tr("Үлүшүңүз, %")} inputMode="decimal" value={share} onChange={setShare} error={error.of("t-share")} />
+          </div>
+          <Totals sums={lots.map((l) => l.sum)} expense={expense} tax={tax} share={share} />
+        </div>
+        <div className="tf-more">
+          <Field id="t-org" label={tr("Мекеме")} value={org} onChange={setOrg} placeholder={tr("Тендерди жарыялаган мекеме")} />
+          <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={lots[0].name} onChange={(name) => setLot(0, { name })} placeholder={tr("Мисалы: кеңсе эмереги")} />
+          <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
+          {lots.slice(1).map((l, k) => {
+            const i = k + 1;
+            return (
+              <div className="lot-box" key={i}>
+                <div className="lot-head"><b>{tr("{n}-лот", { n: i + 1 })}</b><button type="button" aria-label={tr("Лотту алып салуу")} onClick={() => { error.clear(); setLots(lots.filter((_, x) => x !== i)); }}><CloseIcon /></button></div>
+                <Field id={`t-goods-${i}`} label={tr("Лот аталышы")} value={l.name} onChange={(name) => setLot(i, { name })} />
+                <MoneyField id={`t-won-${i}`} label={tr("Суммасы")} value={l.sum} onChange={(sum) => setLot(i, { sum })} placeholder="1 350 000" error={error.of(`t-won-${i}`)} />
+              </div>
+            );
+          })}
+          <button className="btn secondary with-icon" type="button" onClick={() => setLots([...lots, { name: "", sum: "" }])}><PlusIcon />{tr("Лот кошуу")}</button>
+          <MoneyField id="t-paid" label={tr("Төлөнгөн суммалар")} value={paid} onChange={setPaid} placeholder="0" error={error.of("t-paid")} />
+          {GUARANTEES.map((g) => (
+            <MoneyCheck
+              key={g.id}
+              id={`t-${g.id}`}
+              label={g.label}
+              on={held[g.id].on}
+              onToggle={(on) => toggle(g.id, on)}
+              value={held[g.id].sum}
+              onChange={(sum) => setOne(g.id, { sum })}
+              error={error.of(`t-${g.id}`)}
+            />
+          ))}
+          <div className="apart-box"><Switch label={tr("Таблица цен")} checked={priceTable} onChange={setPriceTable} /></div>
+        </div>
         <StatusButtons pair label={tr("Абалы")} value={status} onPick={setStatus} />
         <Actions onClose={onClose} />
       </form>

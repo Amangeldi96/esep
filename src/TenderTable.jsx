@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { fmt, GUARANTEES, guaranteeState, isFailed, lotsOf, packLots, parseMoney, statusOf } from "./calc";
+import { fmt, GUARANTEES, guaranteeState, isFailed, lotsOf, packLots, parseMoney, parsePercent, shareRate, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { DateField } from "./DateField";
 import { monthTitle, tenderDay } from "./dates";
@@ -9,6 +9,7 @@ import { getLang, tr } from "./i18n";
 import { CODE_LENGTH, tenderName } from "./records";
 import { Sheet } from "./Sheet";
 import { Sign, StatusButtons } from "./Status";
+import { Totals } from "./Totals";
 
 const WIDE = "(min-width: 1000px)";
 const watch = (fn) => {
@@ -151,6 +152,9 @@ const draftOf = (t) => ({
   org: t.org ?? "",
   lots: lotsOf(t).map((l) => ({ name: l.name, sum: editable(l.sum) })),
   paid: editable(t.paid),
+  expense: editable(t.expense),
+  tax: String(t.taxRate ?? 0).replace(".", ","),
+  share: String(shareRate(t)).replace(".", ","),
   gopp: editable(t.gopp),
   goik: editable(t.goik),
   priceTable: Boolean(t.priceTable),
@@ -168,15 +172,21 @@ function readDraft(d, t, { tenders, names }) {
   const wrong = lots.findIndex((l) => !(l.sum > 0));
   if (wrong >= 0) return bad(`sum${wrong}`, tr("Уткан сумманы жазыңыз."));
   const sums = {};
-  for (const id of ["paid", ...GUARANTEES.map((g) => g.id)]) {
+  for (const id of ["paid", "expense", ...GUARANTEES.map((g) => g.id)]) {
     sums[id] = d[id].trim() ? parseMoney(d[id]) : 0;
     if (Number.isNaN(sums[id])) return bad(id, tr("Сумманы цифра менен жазыңыз, мисалы 1350000"));
   }
+  const taxRate = parsePercent(d.tax || "0");
+  if (!(taxRate >= 0 && taxRate <= 100)) return bad("tax", tr("Салык 0дөн 100гө чейин болушу керек."));
+  const ownShare = parsePercent(d.share);
+  if (!(ownShare >= 0 && ownShare <= 100)) return bad("share", tr("Үлүш 0дөн 100гө чейин болушу керек."));
   for (const g of GUARANTEES) if (!sums[g.id]) sums[`${g.id}State`] = "unpaid";
   return {
     patch: {
       ...packLots(lots),
       ...sums,
+      taxRate,
+      shareRate: ownShare,
       code: d.code,
       company: names.find((n) => sameName(n, company)) ?? company,
       org: d.org.trim(),
@@ -205,7 +215,7 @@ function EditRow({ t, at, tick, status, tenders, names, files, onSave, onFull, o
     const { patch, ...wrong } = readDraft(draft, t, { tenders, names });
     if (patch) return onSave(patch);
     setError(wrong);
-    row.current?.querySelector(`[data-field="${wrong.field}"]`)?.focus();
+    row.current?.parentNode.querySelector(`[data-field="${wrong.field}"]`)?.focus();
   };
   const onKeyDown = (e) => {
     if (e.target.tagName !== "INPUT") return;
@@ -257,6 +267,16 @@ function EditRow({ t, at, tick, status, tenders, names, files, onSave, onFull, o
         <td className="mid">{files}</td>
         <td className="mid">
           <button type="button" className={`tt-tool ${changed ? "save" : "cancel"}`} aria-label={changed ? tr("Сактоо") : tr("Жабуу")} title={changed ? tr("Сактоо") : tr("Жабуу")} onClick={save}>{changed ? <SaveIcon /> : <CloseIcon />}</button>
+        </td>
+      </tr>
+      <tr className="tt-calc" onKeyDown={onKeyDown}>
+        <td colSpan={COLUMNS}>
+          <div className="tt-calc-line">
+            <label><small>{tr("Канча чыгым кетти")}</small>{input("expense", tr("Канча чыгым кетти"), draft.expense, (v) => set({ expense: v }), money)}</label>
+            <label><small>{tr("Салык, %")}</small>{input("tax", tr("Салык, %"), draft.tax, (v) => set({ tax: v }), money)}</label>
+            <label><small>{tr("Үлүшүңүз, %")}</small>{input("share", tr("Үлүшүңүз, %"), draft.share, (v) => set({ share: v }), money)}</label>
+            <Totals sums={draft.lots.map((l) => l.sum)} expense={draft.expense} tax={draft.tax} share={draft.share} />
+          </div>
         </td>
       </tr>
       {(error.text || dating) && (
