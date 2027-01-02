@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
+import { collection, getDocsFromServer } from "firebase/firestore";
 import { auth, db } from "./firebase";
 import { givenOf } from "./admin";
 import { changeGiven } from "./given";
@@ -9,7 +9,8 @@ async function readAll() {
   const user = auth.currentUser;
   const { claims } = await user.getIdTokenResult();
   if (!claims.email_verified) await user.getIdToken(true);
-  const [shared, given] = await Promise.all([getDocs(collection(db, "shared")), getDocs(collection(db, "given"))]);
+  // Серверден гана: getDocs байланыш жокто ката бербей, бош тизме кайтарат.
+  const [shared, given] = await Promise.all([getDocsFromServer(collection(db, "shared")), getDocsFromServer(collection(db, "given"))]);
   const debts = new Map(given.docs.map((d) => [d.id, givenOf(d.data())]));
   // Админдин өзү тизмеге да, жалпы эсепке да кирбейт.
   return shared.docs.filter((d) => d.id !== user.uid).map((d) => ({ id: d.id, data: d.data(), given: debts.get(d.id) ?? [] }));

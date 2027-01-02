@@ -102,10 +102,11 @@ function AddDial({ open, onClose, onPick }) {
   );
 }
 
-function Notices({ ledger, stale }) {
+function Notices({ ledger, stale, unshared }) {
   const { load, save, conflict, reload, retrySave, dismissConflict } = ledger;
   return (
     <div className="notices" aria-live="polite">
+      {unshared && load === "ready" && <div className="notice bad"><span>{tr("Эсебиңиз админге жеткен жок, кайра аракет кылып жатабыз. Ката: {code}", { code: unshared })}</span></div>}
       {stale && load === "ready" && <div className="notice"><span>{tr("Жаңырган жок. Интернетти текшериңиз.")}</span></div>}
       {load === "offline" && (
         <div className="notice">
@@ -235,14 +236,17 @@ export default function App() {
   const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
 
   const ownName = user?.displayName || newName;
+  const [unshared, setUnshared] = useState(""); // көчүрмө админге жазылбай калса, катанын коду
   useEffect(() => {
     if (!user || admin !== false || own.load !== "ready" || own.save !== "idle") return undefined;
     // Бир аз күтөт: удаа-удаа өзгөртүүлөр бир эле жолу жазылсын.
     let later;
     let alive = true;
     const send = async (again) => {
-      const ok = await saveShared(user, ownName, own);
-      if (!ok && alive) later = setTimeout(() => send(Math.min(again * 2, 600000)), again);
+      const failed = await saveShared(user, ownName, own);
+      if (!alive) return;
+      setUnshared(failed);
+      if (failed) later = setTimeout(() => send(Math.min(again * 2, 600000)), again);
     };
     later = setTimeout(() => send(15000), 1200);
     return () => { alive = false; clearTimeout(later); };
@@ -574,7 +578,7 @@ export default function App() {
       <AddDial open={dialOpen} onClose={() => setDialOpen(false)} onPick={(type) => open({ type })} />
 
       <main className="container">
-        <Notices ledger={ledger} stale={stale} />
+        <Notices ledger={ledger} stale={stale} unshared={admin === false ? unshared : ""} />
         {blocked && <AdminGate status={gate} onRetry={everyone.reload} />}
         {loading && <div className="empty">{tr("Эсебиңиз жүктөлүүдө...")}</div>}
 
