@@ -238,8 +238,14 @@ export default function App() {
   useEffect(() => {
     if (!user || admin !== false || own.load !== "ready" || own.save !== "idle") return undefined;
     // Бир аз күтөт: удаа-удаа өзгөртүүлөр бир эле жолу жазылсын.
-    const later = setTimeout(() => saveShared(user, ownName, own), 1200);
-    return () => clearTimeout(later);
+    let later;
+    let alive = true;
+    const send = async (again) => {
+      const ok = await saveShared(user, ownName, own);
+      if (!ok && alive) later = setTimeout(() => send(Math.min(again * 2, 600000)), again);
+    };
+    later = setTimeout(() => send(15000), 1200);
+    return () => { alive = false; clearTimeout(later); };
   }, [user, admin, ownName, own.load, own.save, own.tenders, own.debts, own.folders, own.separate]);
 
   const [locked, setLocked] = useState(false);
