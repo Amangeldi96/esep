@@ -561,7 +561,7 @@ export default function App() {
           ))}
         </nav>
         <div className="nav-right">
-          {(!admin || (canGive && tab === "debt")) && (
+          {tab !== "overview" && (!admin || (canGive && tab === "debt")) && (
             <button type="button" className="btn primary nav-cta" disabled={!canEdit && !canGive} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
               {tab === "debt" ? tr("Карыз кошуу") : tr("Тендер кошуу")}
             </button>
