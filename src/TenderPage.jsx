@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, shareRate, statusOf } from "./calc";
+import { fmt, GUARANTEES, GUARANTEE_STATES, guaranteeState, isFailed, isWaiting, lotsOf, shareRate, statusOf } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { Files } from "./Files";
-import { BackIcon, CheckIcon, Chevron, NoIcon } from "./icons";
+import { BackIcon, CheckIcon, Chevron, ClockIcon, NoIcon } from "./icons";
 import { dayText, tenderDay } from "./dates";
 import { getLang, tr } from "./i18n";
 import { tenderName } from "./records";
 import { Sheet } from "./Sheet";
 
 /** ГОПП же ГОИКтин абалын тандоо: басканда дароо коюлат да, терезе жабылат. */
-function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
+export function GuaranteeSheet({ guarantee, tender, onPick, onClose }) {
   const now = guaranteeState(tender, guarantee.id);
   return (
     <Sheet title={`${guarantee.label}: ${fmt(tender[guarantee.id])}`} onClose={onClose}>
@@ -33,6 +33,7 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
   const { t, tax, afterTax, profit, share, rest } = item;
   const [asking, setAsking] = useState(null);
   const failed = isFailed(t);
+  const waiting = isWaiting(t);
   const held = GUARANTEES.filter((g) => t[g.id] > 0);
   return (
     <>
@@ -52,18 +53,23 @@ export function TenderPage({ item, canEdit, onBack, onPatch, onEdit, onDelete, u
           <tbody>
             <tr><td>{tr("Абалы")}</td><td className={failed ? "status bad" : "status"}>{tr(statusOf(t))}</td></tr>
             {tenderDay(t) && <tr><td>{tr("Качан болгон")}</td><td>{dayText(getLang(), tenderDay(t))}</td></tr>}
+            {t.org && <tr><td>{tr("Мекеме")}</td><td>{t.org}</td></tr>}
+            {lotsOf(t).length > 1 && lotsOf(t).map((l, i) => <tr key={i}><td>{l.name || tr("Лот аталышы")}</td><td>{fmt(l.sum)}</td></tr>)}
             <tr><td>{tr("Уткан сумма")}</td><td>{fmt(t.won)}</td></tr>
             {!failed && <tr><td>{tr("Салык")} ({String(t.taxRate).replace(".", ",")}%)</td><td>−{fmt(tax)}</td></tr>}
             {!failed && <tr><td>{tr("Салыктан кийин")}</td><td>{fmt(afterTax)}</td></tr>}
+            {t.paid > 0 && <tr><td>{tr("Төлөнгөн суммалар")}</td><td>{fmt(t.paid)}</td></tr>}
             <tr><td>{tr("Чыгым")}</td><td>−{fmt(t.expense)}</td></tr>
             {!failed && <tr className={`total ${profit < 0 ? "loss" : ""}`}><td>{profit < 0 ? tr("Зыян") : tr("Пайда")}</td><td>{fmt(Math.abs(profit))}</td></tr>}
-            {!failed && <tr className="mine"><td>{tr("Үлүшүңүз ({n}%)", { n: percent(shareRate(t)) })}</td><td>{fmt(share)}</td></tr>}
-            {!failed && <tr><td>{tr("Калганы ({n}%)", { n: percent(100 - shareRate(t)) })}</td><td>{fmt(rest)}</td></tr>}
+            {!failed && !waiting && <tr className="mine"><td>{tr("Үлүшүңүз ({n}%)", { n: percent(shareRate(t)) })}</td><td>{fmt(share)}</td></tr>}
+            {!failed && !waiting && <tr><td>{tr("Калганы ({n}%)", { n: percent(100 - shareRate(t)) })}</td><td>{fmt(rest)}</td></tr>}
           </tbody>
         </table>
       </div>
 
       {failed && <p className="failed-note"><NoIcon />{tr("Тендер ишке ашкан жок: пайдасы жана үлүшү эсепке кошулбайт.")}</p>}
+
+      {waiting && <p className="failed-note waiting-note"><ClockIcon />{tr("Договор болору азырынча белгисиз: пайдасы жана үлүшү эсепке кошулбайт.")}</p>}
 
       {held.length > 0 && (
         <div>

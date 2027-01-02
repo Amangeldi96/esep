@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { fmt, isFailed, sumOf, summarize, toneOf, TONES } from "./calc";
+import { FAILED, fmt, isFailed, isWaiting, restored, sumOf, summarize, toneOf, TONES, withStatus } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { LockOff, LockScreen, LockSetup } from "./LockScreen";
@@ -10,14 +10,18 @@ import { removeFiles } from "./removeFiles";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
-import { AllTenders, TenderCard, TenderCounts } from "./TenderCard";
-import { TenderPage } from "./TenderPage";
+import { AllTenders, TenderCard, TenderCounts, TenderList } from "./TenderCard";
+import { Documents } from "./Documents";
+import { GuaranteeSheet, TenderPage } from "./TenderPage";
 import { dayBadge, dayText, debtDay, debtsByDay } from "./dates";
 import { DebtSheet, TenderSheet, tenderAbout, tenderName } from "./records";
 import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSeparate } from "./folderList";
 import { hasNewVersion, PullToRefresh } from "./Pull";
+import { DebtTable } from "./DebtTable";
+import { HomeTable } from "./HomeTable";
 import { ApartProfit, FolderGrid, FolderSheet } from "./folders";
 import { Sheet } from "./Sheet";
+import { StatusSheet, useWide } from "./TenderTable";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, HeroMark, NoIcon, PencilIcon, TabIcon } from "./icons";
 import { getLang, tr, useLang } from "./i18n";
 
@@ -155,6 +159,7 @@ function Balance({ calc }) {
 }
 
 export default function App() {
+  const wide = useWide();
   useLang(); // тил алмашканда бүт экран кайра тартылат
   const [user, setUser] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -165,8 +170,10 @@ export default function App() {
   const [onlyFailed, setOnlyFailed] = useState(false); // папкада ишке ашпагандары гана көрүнөт
   const [browsing, setBrowsing] = useState(false); // «Баары»: бардык тендер издөө менен
   const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState({}); // таблицанын чыпкасы: { company, month }
+  const [docs, setDocs] = useState(null); // файлдары ачык турган тендердин num'у
   const listTop = useRef(0);
-  const [homeTone, setHomeTone] = useState(null); // башкы бетте санакты басканда: done | going | failed
+  const [homeTone, setHomeTone] = useState(null); // башкы бетте санакты басканда: done | going | waiting | failed
   const [dialOpen, setDialOpen] = useState(false);
   const [sheet, setSheet] = useState(null);
 
@@ -232,6 +239,8 @@ export default function App() {
     setHomeTone(null);
     setBrowsing(false);
     setQuery("");
+    setFilter({});
+    setDocs(null);
     setOpenId(null);
     setDialOpen(false);
     window.scrollTo(0, 0);
@@ -247,6 +256,10 @@ export default function App() {
     setFolder(name);
     setOnlyFailed(false);
     setOpenId(null);
+    window.scrollTo(0, 0);
+  };
+  const openFromList = (t) => {
+    setOpenId(`t${t.num}`);
     window.scrollTo(0, 0);
   };
   const showTender = (t) => {
@@ -290,6 +303,46 @@ export default function App() {
       setOpenId(null);
     }
   });
+  // Таблицанын ичинде оңдоо: файлдары жана башка талаалары ордунда калат.
+  const saveRow = (num, patch) => update((now) => {
+    const next = now.tenders.map((t) => (t.num === num ? { ...t, ...patch } : t));
+    return { tenders: next, folders: folderNames(now.folders, next) };
+  });
+  const askDeleteTenders = (chosen) => {
+    if (chosen.length === 1) return askDeleteTender(chosen[0]);
+    const files = chosen.flatMap((t) => t.files ?? []);
+    const nums = chosen.map((t) => t.num);
+    return open({
+      type: "confirm",
+      title: tr("{n} тендерди өчүрөсүзбү?", { n: chosen.length }),
+      text: files.length
+        ? tr("Тандалган {n} тендер өчөт, {files} файлы Cloudinary'ден да өчөт. Кайра калыбына келтирүүгө болбойт.", { n: chosen.length, files: files.length })
+        : tr("Тандалган {n} тендер өчөт. Кайра калыбына келтирүүгө болбойт.", { n: chosen.length }),
+      action: tr("Өчүрүү"),
+      run: async () => {
+        nums.forEach(uploads.dropAll);
+        if (files.length) await removeFiles(files);
+        update((now) => ({ tenders: now.tenders.filter((t) => !nums.includes(t.num)), folders: names }));
+      }
+    });
+  };
+  const askFail = (chosen, done) => {
+    const nums = chosen.map((t) => t.num);
+    open({
+      type: "confirm",
+      title: tr("Тендер не состоялся"),
+      text: tr("Тандалган {n} тендер «Ишке ашпады» болуп белгиленет: үлүшү эсептен чыгат, маалыматы калат. Кийин кайра кайтарса болот.", { n: chosen.length }),
+      action: tr("Белгилөө"),
+      run: () => {
+        update((now) => ({ tenders: now.tenders.map((t) => (nums.includes(t.num) ? withStatus(t, FAILED) : t)) }));
+        done();
+      }
+    });
+  };
+  const restoreTenders = (chosen) => {
+    const nums = chosen.map((t) => t.num);
+    update((now) => ({ tenders: now.tenders.map((t) => (nums.includes(t.num) ? restored(t) : t)) }));
+  };
   const askDeleteFile = (t, file) => open({
     type: "confirm",
     title: tr("Файлды өчүрөсүзбү?"),
@@ -350,11 +403,34 @@ export default function App() {
   const shown = folder === null ? [] : calc.list.filter((x) => inFolder(x.t, folder));
   // Ишке ашпагандары жалпы тизмелерде көрүнбөйт, папканын 🚫 баскычында өзүнчө турат.
   const active = calc.list.filter((x) => !isFailed(x.t));
-  const recent = homeTone ? calc.list.filter((x) => toneOf(x.t) === homeTone) : active.slice(0, 3);
+  const recent = homeTone ? calc.list.filter((x) => toneOf(x.t) === homeTone) : active.slice(0, wide ? 5 : 3);
   const failedCount = shown.filter((x) => isFailed(x.t)).length;
   const visible = shown.filter((x) => isFailed(x.t) === onlyFailed);
   const openTender = (browsing ? calc.list : shown).find((x) => `t${x.t.num}` === openId);
+  const docsTender = tenders.find((t) => t.num === docs);
   const loading = ledger.load === "loading";
+  const board = {
+    tenders,
+    names,
+    filter,
+    canEdit,
+    folder: browsing ? null : folder,
+    onFilter: setFilter,
+    onFolder: (id) => {
+      if (id !== null) return openFolder(id);
+      goTo("tenders");
+      setBrowsing(true);
+    },
+    onAdd: () => open({ type: "tender" }),
+    onFiles: (t) => setDocs(t.num),
+    onStatus: (t) => open({ type: "status", item: t }),
+    onGuarantee: (t, guarantee) => open({ type: "guarantee", item: t, guarantee }),
+    onEdit: (t) => open({ type: "tender", item: t }),
+    onSave: saveRow,
+    onDelete: askDeleteTenders,
+    onFail: askFail,
+    onRestore: restoreTenders
+  };
 
   const forgot = async () => {
     dropLock(user.uid);
@@ -410,22 +486,23 @@ export default function App() {
         {loading && <div className="empty">{tr("Эсебиңиз жүктөлүүдө...")}</div>}
 
         {!loading && tab === "overview" && (
-          <>
+          <div className={calc.list.length ? "home" : "home fresh"}>
             <Balance calc={calc} />
-            <ApartProfit names={names} separate={separate} list={active} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
+            <ApartProfit names={names} separate={separate} list={active.filter((x) => !isWaiting(x.t))} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
             {calc.list.length > 0 && <TenderCounts list={calc.list} value={homeTone} onChange={setHomeTone} />}
             <div className="two-col">
               <section>
                 <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={tenders.length > 0 && (() => { goTo("tenders"); setBrowsing(true); })} />
-                <div className={recent.length ? "tender-list" : "group"}>
-                  {recent.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
+                <div className={recent.length ? (wide ? "group" : "tender-list") : "group"}>
+                  {wide && recent.length > 0 && <HomeTable list={recent} onOpen={showTender} />}
+                  {!wide && recent.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
                   {!recent.length && <div className="empty">{calc.list.length ? tr("Мындай тендер жок.") : tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
               <section>
                 <ListHead title={tr("Акыркы карыздар")} onAll={debts.length > 0 && (() => goTo("debt"))} />
                 <div className="group recent">
-                  {debtsByDay(debts).slice(0, 3).map((d) => {
+                  {debtsByDay(debts).slice(0, wide ? 5 : 3).map((d) => {
                     return (
                       <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
                         <DayMark day={debtDay(d)} icon="debt" />
@@ -438,7 +515,7 @@ export default function App() {
                 </div>
               </section>
             </div>
-          </>
+          </div>
         )}
 
         {!loading && tab === "tenders" && (
@@ -463,11 +540,11 @@ export default function App() {
                 list={calc.list}
                 query={query}
                 onQuery={setQuery}
+                board={board}
                 onBack={() => goTo("overview")}
                 onOpen={(t) => {
                   listTop.current = window.scrollY;
-                  setOpenId(`t${t.num}`);
-                  window.scrollTo(0, 0);
+                  openFromList(t);
                 }}
               />
             ) : folder === null ? (
@@ -498,25 +575,26 @@ export default function App() {
                 </div>
               </div>
             )}
-            {!browsing && folder && !openTender && !onlyFailed && isSeparate(separate, folder) && visible.length > 0 && (
-              <div className="group">
+            {/* Компьютерде ар бир папкада, телефондо өзүнчө эсептелгенинде гана */}
+            {!browsing && folder !== null && !openTender && !onlyFailed && (wide || isSeparate(separate, folder)) && visible.length > 0 && (
+              <div className="group folder-profit">
                 <table className="tbl">
                   <tbody>
-                    <tr><td>{tr("Папканын пайдасы")}</td><td>{fmt(sumOf(visible, "profit"))}</td></tr>
+                    <tr><td>{tr("Папканын пайдасы")}</td><td>{fmt(sumOf(visible.filter((x) => !isWaiting(x.t)), "profit"))}</td></tr>
                     <tr className="mine"><td>{tr("Үлүшүңүз")}</td><td>{fmt(sumOf(visible, "share"))}</td></tr>
                     <tr><td>{tr("Калганы")}</td><td>{fmt(sumOf(visible, "rest"))}</td></tr>
                   </tbody>
                 </table>
-                <p className="apart-note">{tr("Өзүнчө эсеп: жалпы үлүшкө кошулбайт.")}</p>
+                {isSeparate(separate, folder) && <p className="apart-note">{tr("Өзүнчө эсеп: жалпы үлүшкө кошулбайт.")}</p>}
               </div>
             )}
-            {!browsing && folder !== null && !openTender && (
-              <div className={visible.length ? "tender-list" : "group"}>
-                {visible.map((x) => (
-                  <TenderCard key={x.t.num} item={x} about={x.t.goods} onOpen={() => { setOpenId(`t${x.t.num}`); window.scrollTo(0, 0); }} />
-                ))}
+            {!browsing && folder !== null && !openTender && visible.length > 0 && (
+              <TenderList list={visible} about={(t) => t.goods} onOpen={openFromList} board={board} />
+            )}
+            {!browsing && folder !== null && !openTender && !visible.length && (
+              <div className="group">
                 {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
-                {!onlyFailed && !visible.length && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
+                {!onlyFailed && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
               </div>
             )}
           </>
@@ -528,7 +606,19 @@ export default function App() {
               <h1>{tr("Карыз")}</h1>
               <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
             </div>
-            <div className="group">
+            {wide && (
+              <DebtTable
+                list={debtsByDay(debts)}
+                calc={calc}
+                when={debtWhen}
+                picked={openId}
+                canEdit={canEdit}
+                onAdd={() => open({ type: "debt" })}
+                onSave={(d, rec) => update((now) => ({ debts: now.debts.map((x) => (x.id === d.id ? { ...x, ...rec } : x)) }))}
+                onDelete={askDeleteDebt}
+              />
+            )}
+            {!wide && <div className="group">
               {debtsByDay(debts).map((d) => {
                 const isOpen = openId === d.id;
                 return (
@@ -550,7 +640,7 @@ export default function App() {
                 );
               })}
               {!debts.length && <div className="empty">{tr("Карыз жазылган эмес.")}</div>}
-            </div>
+            </div>}
           </>
         )}
 
@@ -580,6 +670,30 @@ export default function App() {
 
       <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
 
+      {docsTender && (
+        <Documents
+          key={docs}
+          tender={docsTender}
+          uploads={uploads}
+          canEdit={canEdit}
+          onChange={(change) => update((now) => ({ tenders: now.tenders.map((t) => (t.num === docs ? { ...t, ...change(t) } : t)) }))}
+          onDelete={(file) => askDeleteFile(docsTender, file)}
+          onClose={() => setDocs(null)}
+        />
+      )}
+      {sheet?.type === "status" && (
+        <StatusSheet
+          tender={sheet.item}
+          onPick={(status) => {
+            update((now) => ({ tenders: now.tenders.map((t) => (t.num === sheet.item.num ? withStatus(t, status) : t)) }));
+            closeSheet();
+          }}
+          onClose={closeSheet}
+        />
+      )}
+      {sheet?.type === "guarantee" && (
+        <GuaranteeSheet guarantee={sheet.guarantee} tender={sheet.item} onPick={(state) => { patchTender(sheet.item.num, { [`${sheet.guarantee.id}State`]: state }); closeSheet(); }} onClose={closeSheet} />
+      )}
       {sheet?.type === "tender" && <TenderSheet tender={sheet.item} tenders={tenders} folders={names} folder={folder} onSave={saveTender} onClose={closeSheet} />}
       {sheet?.type === "folder" && <FolderSheet name={sheet.item} names={names} separate={separate} onSave={saveFolder} onDelete={() => askDeleteFolder(sheet.item)} onClose={closeSheet} />}
       {sheet?.type === "debt" && <DebtSheet debt={sheet.item} onSave={saveDebt} onClose={closeSheet} />}

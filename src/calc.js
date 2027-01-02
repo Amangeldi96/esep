@@ -4,20 +4,33 @@ import { isSeparate } from "./folderList.js";
 // Акча эсептери жана сандарды окуу. Бул жерде React да, Firebase да жок.
 const round2 = (n) => Math.round((n + Number.EPSILON) * 100) / 100;
 
+export const WAITING = "Күтүлүүдө";
 export const DELIVERED = "Жеткирилди";
 export const DELIVERING = "Жеткирилүүдө";
 export const FAILED = "Ишке ашпады";
-export const STATUSES = [DELIVERING, DELIVERED, FAILED];
+export const STATUSES = [WAITING, DELIVERING, DELIVERED, FAILED];
 export const statusOf = (t) => (STATUSES.includes(t?.status) ? t.status : DELIVERING);
 /** Абалдын түсү: стилдеги класстын аты. */
-export const toneOf = (t) => ({ [DELIVERED]: "done", [FAILED]: "failed" })[statusOf(t)] ?? "going";
+export const toneOf = (t) => ({ [WAITING]: "waiting", [DELIVERED]: "done", [FAILED]: "failed" })[statusOf(t)] ?? "going";
 /** Башкы беттеги санактын бөлүктөрү. */
 export const TONES = [
   { tone: "done", label: "Бүткөндөр" },
   { tone: "going", label: "Жеткирилүүдө" },
+  { tone: "waiting", label: "Күтүлүүдө" },
   { tone: "failed", label: "Утулгандар" }
 ];
 export const isFailed = (t) => statusOf(t) === FAILED;
+/** Жыйынтыгы чыга элек: утулган эмес, бирок акчасы эсепке азырынча кирбейт. */
+export const isWaiting = (t) => statusOf(t) === WAITING;
+
+/** Абалын алмаштырат. Ишке ашпай калганда мурунку абалы «statusBefore» болуп эсте калат. */
+export function withStatus(t, status) {
+  const now = statusOf(t);
+  if (status === now) return { ...t, status };
+  return { ...t, status, statusBefore: status === FAILED ? now : "" };
+}
+/** Ишке ашпаган тендерди мурунку абалына кайтарат; мурунку абалы белгисиз болсо — «Жеткирилүүдө». */
+export const restored = (t) => (isFailed(t) ? withStatus(t, [WAITING, DELIVERED].includes(t.statusBefore) ? t.statusBefore : DELIVERING) : t);
 
 // Тендер боюнча кармалып турган күрөө суммалары. 0 — жок дегенди билдирет.
 export const GUARANTEES = [
@@ -79,6 +92,26 @@ const safe = (val) => {
   return Number.isFinite(n) ? n : 0;
 };
 
+/**
+ * Бир нече лот «lots» болуп сакталат, goods менен won болсо алардын жыйындысы: эсептер жана карточкалар ошолорду окуйт.
+ * Бир лоттуу (жана эски) тендерде lots бош.
+ */
+export function packLots(lots) {
+  return {
+    goods: lots.map((l) => l.name).filter(Boolean).join("; "),
+    won: round2(lots.reduce((sum, l) => sum + l.sum, 0)),
+    lots: lots.length > 1 ? lots : []
+  };
+}
+/** Тендердин лоттору, эң аз дегенде бирөө. Жыйындысына дал келбеген эски lots эске алынбайт. */
+export function lotsOf(t) {
+  if (Array.isArray(t.lots) && t.lots.length > 1) {
+    const { goods, won } = packLots(t.lots);
+    if (won === safe(t.won) && goods === (t.goods || "")) return t.lots;
+  }
+  return [{ name: t.goods || "", sum: safe(t.won) }];
+}
+
 // Үлүш ар бир тендерде өзүнчө жазылат; мурда кошулгандарында жок, алар 30% болчу.
 export const DEFAULT_SHARE = 30;
 export const shareRate = (t) => (Number.isFinite(t?.shareRate) ? t.shareRate : DEFAULT_SHARE);
@@ -100,8 +133,8 @@ export const sumOf = (items, key) => round2(items.reduce((sum, x) => sum + x[key
 export function summarize(tenders, debts, separate = []) {
   const list = tendersByDay(tenders).map((t) => {
     const item = { t, ...calcTender(t) };
-    // Ишке ашпаган тендерден үлүш жок. Суммалары өзүндө калат: абалы кайтарылса, эсеп да кайтат.
-    return isFailed(t) ? { ...item, share: 0, rest: 0 } : item;
+    // Ишке ашпаган жана жыйынтыгы күтүлгөн тендерден үлүш жок. Суммалары өзүндө калат: абалы кайтарылса, эсеп да кайтат.
+    return isFailed(t) || isWaiting(t) ? { ...item, share: 0, rest: 0 } : item;
   });
   const sum = (items) => round2(items.reduce((s, x) => s + x.share, 0));
   const apart = list.filter((x) => isSeparate(separate, x.t.company));

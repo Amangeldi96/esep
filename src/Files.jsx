@@ -5,13 +5,13 @@ import { CloseIcon, PlusIcon, RetryIcon, TrashIcon } from "./icons";
 import { tr } from "./i18n";
 import { extOf, MAX_MB, pickFiles, sizeText, thumbOf } from "./upload";
 
-const problem = (code) => {
+export const uploadProblem = (code) => {
   if (code === "big") return tr("Файл өтө чоң, {n} МБдан ашпасын.", { n: MAX_MB });
   if (code === "net") return tr("Интернет жок, жүктөлгөн жок.");
   return tr("Cloudinary бул файлды кабыл алган жок.");
 };
 
-function Badge({ file }) {
+export function Badge({ file }) {
   const thumb = thumbOf(file);
   const ext = extOf(file.name);
   return (
@@ -48,7 +48,7 @@ export function Files({ files, jobs, canEdit, onAdd, onRetry, onDrop, onDelete }
               <span>
                 <b>{j.file.name}</b>
                 {j.error
-                  ? <small className="bad" role="alert">{problem(j.error)}</small>
+                  ? <small className="bad" role="alert">{uploadProblem(j.error)}</small>
                   : <><small>{tr("Жүктөлүүдө, {n}%", { n: Math.round(j.part * 100) })}</small><i className="file-bar"><i style={{ width: `${j.part * 100}%` }} /></i></>}
               </span>
             </div>

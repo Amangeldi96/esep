@@ -1,16 +1,18 @@
 import React, { useState } from "react";
-import { GUARANTEES, parseMoney, parsePercent, shareRate, STATUSES, statusOf } from "./calc";
+import { GUARANTEES, lotsOf, packLots, parseMoney, parsePercent, shareRate, statusOf, withStatus } from "./calc";
 import { DateField } from "./DateField";
 import { debtDay, tenderDay, todayIso } from "./dates";
-import { Field, MoneyCheck, MoneyField, Segmented, useFieldError } from "./fields";
+import { Field, MoneyCheck, MoneyField, Switch, useFieldError } from "./fields";
 import { FolderPicker } from "./folders";
+import { CloseIcon, PlusIcon } from "./icons";
 import { tr } from "./i18n";
 import { Sheet } from "./Sheet";
+import { StatusButtons } from "./Status";
 
 // num — программанын ичиндеги катар саны, code — сайттагы узун номери (саптар катары сакталат).
 export const CODE_LENGTH = 14;
 const digits = (text) => String(text ?? "").replace(/\D/g, "");
-const editable = (n) => (n ? String(n).replace(".", ",") : "");
+export const editable = (n) => (n ? String(n).replace(".", ",") : "");
 export const tenderName = (t) => t.code || tr("{n}-тендер", { n: t.num });
 export const tenderAbout = (t) => [t.company, t.goods].filter(Boolean).join(", ");
 
@@ -24,9 +26,11 @@ const Actions = ({ onClose }) => (
 export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose }) {
   const [code, setCode] = useState(tender?.code ?? "");
   const [company, setCompany] = useState(tender?.company ?? folder ?? "");
-  const [goods, setGoods] = useState(tender?.goods ?? "");
+  const [lots, setLots] = useState(() => (tender ? lotsOf(tender) : [{ name: "", sum: 0 }]).map((l) => ({ name: l.name, sum: editable(l.sum) })));
+  const [org, setOrg] = useState(tender?.org ?? "");
+  const [paid, setPaid] = useState(editable(tender?.paid));
+  const [priceTable, setPriceTable] = useState(Boolean(tender?.priceTable));
   const [day, setDay] = useState(tender ? tenderDay(tender) : todayIso());
-  const [won, setWon] = useState(editable(tender?.won));
   const [expense, setExpense] = useState(editable(tender?.expense));
   const [tax, setTax] = useState(tender ? String(tender.taxRate).replace(".", ",") : "0,5");
   const [share, setShare] = useState(String(shareRate(tender)).replace(".", ","));
@@ -37,6 +41,7 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   // Номер киргизилгенге чейин кошулган эски тендерди номерсиз да оңдосо болот.
   const codeNeeded = !tender || Boolean(tender.code) || code !== "";
 
+  const setLot = (at, patch) => setLots((all) => all.map((l, i) => (i === at ? { ...l, ...patch } : l)));
   const setOne = (id, patch) => setHeld((all) => ({ ...all, [id]: { ...all[id], ...patch } }));
   const toggle = (id, on) => {
     setOne(id, { on });
@@ -47,7 +52,9 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   const submit = (e) => {
     e.preventDefault();
     const taxRate = parsePercent(tax || "0");
-    const wonSum = parseMoney(won);
+    const parsed = lots.map((l) => ({ name: l.name.trim(), sum: parseMoney(l.sum) }));
+    const wrongLot = parsed.findIndex((l) => !(l.sum > 0));
+    const paidSum = paid.trim() ? parseMoney(paid) : 0;
     const expenseSum = expense.trim() ? parseMoney(expense) : 0;
     if (codeNeeded && !code) return error.fail("t-num", tr("Тендердин номерин жазыңыз."));
     if (codeNeeded && code.length !== CODE_LENGTH) {
@@ -59,7 +66,8 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
     if (code && tenders.some((t) => t.code === code && t.num !== tender?.num)) return error.fail("t-num", tr("Бул номердеги тендер мурунтан эле бар."));
     // Мурда папкасыз калган эски тендерди ошол бойдон оңдосо болот.
     if (!company.trim() && (!tender || tender.company)) return error.fail("t-company", tr("Компанияны тандаңыз же жаңысын кошуңуз."));
-    if (!(wonSum > 0)) return error.fail("t-won", tr("Уткан сумманы жазыңыз."));
+    if (wrongLot >= 0) return error.fail(wrongLot ? `t-won-${wrongLot}` : "t-won", tr("Уткан сумманы жазыңыз."));
+    if (Number.isNaN(paidSum)) return error.fail("t-paid", tr("Сумманы цифра менен жазыңыз, мисалы 1350000"));
     if (Number.isNaN(expenseSum)) return error.fail("t-exp", tr("Чыгымды текшериңиз."));
     if (!(taxRate >= 0 && taxRate <= 100)) return error.fail("t-tax", tr("Салык 0дөн 100гө чейин болушу керек."));
     const ownShare = parsePercent(share);
@@ -71,18 +79,19 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
       if (held[g.id].on && !(sums[g.id] > 0)) return error.fail(`t-${g.id}`, tr("{name} суммасын жазыңыз же белгисин алып салыңыз.", { name: g.label }));
     }
     onSave({
-      ...tender,
+      ...withStatus(tender ?? {}, status),
       ...sums,
       num: tender?.num ?? Math.max(0, ...tenders.map((t) => t.num)) + 1,
       code,
       company: company.trim(),
-      goods: goods.trim(),
+      ...packLots(parsed),
+      org: org.trim(),
+      paid: paidSum,
+      priceTable,
       day,
       taxRate,
       shareRate: ownShare,
-      won: wonSum,
-      expense: expenseSum,
-      status
+      expense: expenseSum
     });
   };
 
@@ -102,9 +111,22 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
           hintClass={code.length === CODE_LENGTH ? "good" : code.length > CODE_LENGTH ? "bad" : ""}
         />
         <FolderPicker names={folders} value={company} onChange={(name) => { setCompany(name); error.clear(); }} error={error.of("t-company")} />
-        <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={goods} onChange={setGoods} placeholder={tr("Мисалы: кеңсе эмереги")} />
+        <Field id="t-org" label={tr("Мекеме")} value={org} onChange={setOrg} placeholder={tr("Тендерди жарыялаган мекеме")} />
+        <Field id="t-goods" label={tr("Кандай товар жеткирилет")} value={lots[0].name} onChange={(name) => setLot(0, { name })} placeholder={tr("Мисалы: кеңсе эмереги")} />
         <DateField id="t-day" label={tr("Качан болгон")} value={day} onChange={setDay} />
-        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={won} onChange={setWon} placeholder="1 350 000" error={error.of("t-won")} />
+        <MoneyField id="t-won" label={tr("Канчага уттуңуз")} value={lots[0].sum} onChange={(sum) => setLot(0, { sum })} placeholder="1 350 000" error={error.of("t-won")} />
+        {lots.slice(1).map((l, k) => {
+          const i = k + 1;
+          return (
+            <div className="lot-box" key={i}>
+              <div className="lot-head"><b>{tr("{n}-лот", { n: i + 1 })}</b><button type="button" aria-label={tr("Лотту алып салуу")} onClick={() => { error.clear(); setLots(lots.filter((_, x) => x !== i)); }}><CloseIcon /></button></div>
+              <Field id={`t-goods-${i}`} label={tr("Лот аталышы")} value={l.name} onChange={(name) => setLot(i, { name })} />
+              <MoneyField id={`t-won-${i}`} label={tr("Суммасы")} value={l.sum} onChange={(sum) => setLot(i, { sum })} placeholder="1 350 000" error={error.of(`t-won-${i}`)} />
+            </div>
+          );
+        })}
+        <button className="btn secondary with-icon" type="button" onClick={() => setLots([...lots, { name: "", sum: "" }])}><PlusIcon />{tr("Лот кошуу")}</button>
+        <MoneyField id="t-paid" label={tr("Төлөнгөн суммалар")} value={paid} onChange={setPaid} placeholder="0" error={error.of("t-paid")} />
         <MoneyField id="t-exp" label={tr("Чыгым")} value={expense} onChange={setExpense} placeholder="0" error={error.of("t-exp")} />
         <div className="row-2">
           <Field id="t-tax" label={tr("Салык, %")} inputMode="decimal" value={tax} onChange={setTax} error={error.of("t-tax")} />
@@ -122,12 +144,8 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
             error={error.of(`t-${g.id}`)}
           />
         ))}
-        <Segmented
-          label={tr("Абалы")}
-          value={status}
-          onChange={setStatus}
-          options={STATUSES.map((id) => ({ id, label: tr(id) }))}
-        />
+        <div className="apart-box"><Switch label={tr("Таблица цен")} checked={priceTable} onChange={setPriceTable} /></div>
+        <StatusButtons pair label={tr("Абалы")} value={status} onPick={setStatus} />
         <Actions onClose={onClose} />
       </form>
     </Sheet>

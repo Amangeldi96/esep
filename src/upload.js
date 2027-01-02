@@ -48,6 +48,13 @@ export async function saveFile(file) {
 }
 export const thumbOf = (file) => (file.image ? file.url.replace("/upload/", "/upload/c_fill,w_132,h_132,q_auto/") : null);
 
+/** Файл терезесиндеги чоңураак сүрөтү: сүрөттүн өзү же PDF'тин биринчи барагы. */
+export function coverOf(file) {
+  const sized = (page) => file.url.replace("/upload/", `/upload/${page}c_fill,g_north,w_480,h_300,q_auto/`);
+  if (file.image) return sized("");
+  return /\/image\/upload\/.*\.pdf$/i.test(file.url) ? sized("pg_1,").replace(/\.pdf$/i, ".jpg") : null;
+}
+
 const OFFICE = /^(docx?|xlsx?|pptx?)$/;
 /**
  * Терезеде кантип көрсөтүлөт. PDF'тин ар бир барагын Cloudinary сүрөт кылып берет:

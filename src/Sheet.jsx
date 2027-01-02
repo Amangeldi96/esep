@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from "react";
 
 let openSheets = 0;
+const stack = []; // үстүдөгү терезе гана баскычтарды угат
 
 /** Терезе ачык турганда артындагы барак жылбайт. iPhone үчүн overflow жетпейт, манжанын кыймылы да токтотулат. */
 function usePageLock(ref) {
@@ -28,7 +29,7 @@ function usePageLock(ref) {
 }
 
 /** Ылдыйдан чыккан терезе: Escape жабат, Tab ичинде айланат. */
-export function Sheet({ title, onClose, className = "", tools, children }) {
+export function Sheet({ title, onClose, className = "", tools, head, children }) {
   const ref = useRef(null);
   const back = useRef(null);
   const pressed = useRef(false); // басуу күңүрт жерден башталганбы: сүйрөө терезени жаппайт
@@ -40,7 +41,10 @@ export function Sheet({ title, onClose, className = "", tools, children }) {
     const before = document.activeElement;
     const box = ref.current;
     (box.querySelector("input, select") || box.querySelector("button"))?.focus();
+    const me = {};
+    stack.push(me);
     const onKey = (e) => {
+      if (stack[stack.length - 1] !== me) return;
       if (e.key === "Escape") close.current();
       if (e.key !== "Tab") return;
       const items = [...box.querySelectorAll("button, input, select, a[href]")].filter((el) => !el.disabled);
@@ -57,6 +61,7 @@ export function Sheet({ title, onClose, className = "", tools, children }) {
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("keydown", onKey);
+      stack.splice(stack.indexOf(me), 1);
       before?.focus?.();
     };
   }, []);
@@ -69,7 +74,7 @@ export function Sheet({ title, onClose, className = "", tools, children }) {
       onClick={(e) => pressed.current && e.target === e.currentTarget && onClose()}
     >
       <div className={`sheet ${className}`} role="dialog" aria-modal="true" aria-label={title} ref={ref}>
-        {tools ? <div className="sheet-top"><h2>{title}</h2>{tools}</div> : <h2>{title}</h2>}
+        {head ?? (tools ? <div className="sheet-top"><h2>{title}</h2>{tools}</div> : <h2>{title}</h2>)}
         {children}
       </div>
     </div>

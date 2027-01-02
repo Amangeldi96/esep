@@ -1,13 +1,12 @@
 import React from "react";
-import { fmt, isFailed, statusOf, toneOf, TONES } from "./calc";
+import { fmt, isFailed, isWaiting, statusOf, toneOf, TONES } from "./calc";
 import { CopyButton } from "./CopyButton";
 import { dayText, tenderDay } from "./dates";
-import { BackIcon, CheckIcon, CloseIcon, SearchIcon, TruckIcon } from "./icons";
+import { BackIcon, CloseIcon, SearchIcon, SIGNS } from "./icons";
 import { getLang, tr } from "./i18n";
 import { tenderAbout, tenderName } from "./records";
 import { matches } from "./search";
-
-const SIGNS = { going: TruckIcon, done: CheckIcon, failed: CloseIcon };
+import { TenderTable, useWide } from "./TenderTable";
 
 /** Канчасы бүттү, жолдо, болбой калды. Басканда астындагы тизме ошолорду гана көрсөтөт, кайра басканда баарын. */
 export function TenderCounts({ list, value, onChange }) {
@@ -41,7 +40,7 @@ export function TenderCard({ item, about, onOpen }) {
           </span>
           {about && <small>{about}</small>}
         </div>
-        {!isFailed(t) && <span className="sum">{fmt(share)}</span>}
+        {!isFailed(t) && !isWaiting(t) && <span className="sum">{fmt(share)}</span>}
       </div>
       <div className="road" aria-hidden="true"><i><Sign /></i></div>
       <div className="tender-foot">
@@ -52,9 +51,19 @@ export function TenderCard({ item, about, onOpen }) {
   );
 }
 
+/** Тендерлердин тизмеси: компьютерде таблица, телефондо карточкалар. board — таблицанын баскычтары жана чыпкалары. about(t) — карточкада номердин астындагы сөз. */
+export function TenderList({ list, about, onOpen, board }) {
+  if (useWide()) return <TenderTable list={list} {...board} />;
+  return (
+    <div className="tender-list">
+      {list.map((x) => <TenderCard key={x.t.num} item={x} about={about(x.t)} onOpen={() => onOpen(x.t)} />)}
+    </div>
+  );
+}
+
 /** Бардык тендерлер, ишке ашпагандары да, өйдөсүндө издөө. */
-export function AllTenders({ list, query, onQuery, onOpen, onBack }) {
-  const found = list.filter(({ t }) => matches(query, [tenderName(t), t.company, t.goods, dayText(getLang(), tenderDay(t)), tr(statusOf(t))]));
+export function AllTenders({ list, query, onQuery, onOpen, onBack, board }) {
+  const found = list.filter(({ t }) => matches(query, [tenderName(t), t.company, t.org, t.goods, dayText(getLang(), tenderDay(t)), tr(statusOf(t))]));
   return (
     <>
       <div className="folder-head">
@@ -81,10 +90,9 @@ export function AllTenders({ list, query, onQuery, onOpen, onBack }) {
         />
         {query && <button type="button" aria-label={tr("Тазалоо")} onClick={() => onQuery("")}><CloseIcon /></button>}
       </div>
-      <div className={found.length ? "tender-list" : "group"}>
-        {found.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => onOpen(x.t)} />)}
-        {!found.length && <div className="empty">{tr("Эч нерсе табылган жок.")}</div>}
-      </div>
+      {found.length
+        ? <TenderList list={found} about={tenderAbout} onOpen={onOpen} board={board} />
+        : <div className="group"><div className="empty">{tr("Эч нерсе табылган жок.")}</div></div>}
     </>
   );
 }

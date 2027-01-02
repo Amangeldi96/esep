@@ -80,3 +80,12 @@ export const BackspaceIcon = () => <Line><path d="M9 5h9.500A2.500 2.500 0 0 1 2
 export const FaceIcon = () => <Line><path d="M3 8V6a3 3 0 0 1 3-3h2M16 3h2a3 3 0 0 1 3 3v2M21 16v2a3 3 0 0 1-3 3h-2M8 21H6a3 3 0 0 1-3-3v-2M8.500 9v1.500M15.500 9v1.500M12 9v4h-1M8.800 15.500c1.900 1.600 4.500 1.600 6.400 0" /></Line>;
 export const FingerIcon = () => <Line><path d="M5 9.500a7.500 7.500 0 0 1 14.500 2.700c0 2-.2 3.900-.7 5.800M4.500 14c.3-.8.400-1.600.400-2.500M12 12c0 3.400-.9 6.400-2.600 9M8.500 12a3.500 3.500 0 0 1 7 0c0 3.300-.7 6.300-2 9M8.300 15.500c-.3 1.400-.9 2.800-1.700 4" /></Line>;
 export const SearchIcon = () => <Line><circle cx="10.500" cy="10.500" r="7" /><path d="m16 16 5 5" /></Line>;
+export const BuildingIcon = () => <Line><path d="M4 21V5.500A2.500 2.500 0 0 1 6.500 3h6A2.500 2.500 0 0 1 15 5.500V21M15 10h2.500a2.500 2.500 0 0 1 2.500 2.500V21M2.500 21h19M8 7.500h3M8 11.500h3M8 15.500h3" /></Line>;
+export const FolderIcon = () => <Line><path d="M3.500 18V6.500A2 2 0 0 1 5.500 4.500h4l2.500 3h6.500a2 2 0 0 1 2 2V11M3.500 18l2.300-5.600A2.200 2.200 0 0 1 7.800 11h13.700l-2.600 7a2.200 2.200 0 0 1-2 1.500H5A1.500 1.500 0 0 1 3.500 18Z" /></Line>;
+export const SaveIcon = () => <Line><path d="M5.500 3.500h10.300L20.500 8.200v10.300a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM7.500 3.500v5h7v-5M7.500 20.500v-7h9v7" /></Line>;
+export const TenderListIcon = () => <Line><rect x="4" y="4" width="16" height="17.500" rx="3" /><path d="M9 2.500h6V6H9zM8 11h.01M11.500 11H16M8 15.500h.01M11.500 15.500H16" /></Line>;
+export const PaperIcon = () => <Line><path d="M6.500 2.500h7l5.500 5.500v11a2.500 2.500 0 0 1-2.500 2.500h-10A2.500 2.500 0 0 1 4 19V5a2.500 2.500 0 0 1 2.500-2.500ZM13 2.500V8.500h6M8 13h7M8 17h5" /></Line>;
+export const NextIcon = () => <Line><path d="M4.500 12h14.500M13 6l6 6-6 6" /></Line>;
+export const ClockIcon = () => <Line><circle cx="12" cy="12" r="8.500" /><path d="M12 7v5.300l3.300 2" /></Line>;
+/** Абалдын белгилери: карточкада да, таблицада да бирдей. */
+export const SIGNS = { waiting: ClockIcon, going: TruckIcon, done: CheckIcon, failed: CloseIcon };

@@ -35,12 +35,36 @@ function Pages({ preview, zoom, name }) {
   );
 }
 
-/** Файлды программанын ичинде көрсөтөт: сүрөт, PDF, Word, Excel, PowerPoint. */
-export function FileViewer({ file, onClose }) {
+/** Файлдын өзү: сүрөт, PDF, Word, Excel, PowerPoint. Басканда чоңоёт. */
+export function FileBody({ file, onProblem }) {
   const [zoom, setZoom] = useState(false);
-  const [problem, setProblem] = useState("");
   const preview = previewOf(file);
-  const paged = preview.kind === "image" || preview.kind === "pdf";
+  if (preview.kind === "image" || preview.kind === "pdf") {
+    return (
+      <div className="viewer-body" onClick={() => setZoom(!zoom)}>
+        <Pages preview={preview} zoom={zoom} name={file.name} />
+      </div>
+    );
+  }
+  if (preview.kind === "office") {
+    return (
+      <div className="viewer-body">
+        <p className="viewer-note">{tr("Ачылууда...")}</p>
+        <iframe src={preview.src} title={file.name} />
+      </div>
+    );
+  }
+  return (
+    <div className="viewer-body">
+      <p className="viewer-note">{tr("Бул түрдөгү файл терезеде ачылбайт. Жүктөп алып ачыңыз.")}</p>
+      <DownloadButton file={file} className="btn primary viewer-get" onProblem={onProblem}>{tr("Жүктөп алуу")}</DownloadButton>
+    </div>
+  );
+}
+
+/** Файлды өзүнчө терезеде көрсөтөт (телефондо). */
+export function FileViewer({ file, onClose }) {
+  const [problem, setProblem] = useState("");
   return (
     <Sheet
       title={file.name}
@@ -54,23 +78,7 @@ export function FileViewer({ file, onClose }) {
       )}
     >
       {problem && <div className="form-error viewer-error" role="alert">{problem}</div>}
-      {paged && (
-        <div className="viewer-body" onClick={() => setZoom(!zoom)}>
-          <Pages preview={preview} zoom={zoom} name={file.name} />
-        </div>
-      )}
-      {preview.kind === "office" && (
-        <div className="viewer-body">
-          <p className="viewer-note">{tr("Ачылууда...")}</p>
-          <iframe src={preview.src} title={file.name} />
-        </div>
-      )}
-      {preview.kind === "none" && (
-        <div className="viewer-body">
-          <p className="viewer-note">{tr("Бул түрдөгү файл терезеде ачылбайт. Жүктөп алып, телефондон ачыңыз.")}</p>
-          <DownloadButton file={file} className="btn primary viewer-get" onProblem={setProblem}>{tr("Жүктөп алуу")}</DownloadButton>
-        </div>
-      )}
+      <FileBody file={file} onProblem={setProblem} />
     </Sheet>
   );
 }

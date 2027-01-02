@@ -21,7 +21,7 @@ export function useUploads(uid, onDone) {
     try {
       const record = await sendFile(job.file, { signal: stop.signal, onProgress: (part) => set({ part }) });
       if (stop.signal.aborted) return;
-      done.current(job.num, record);
+      done.current(job.num, job.folder ? { ...record, folder: job.folder } : record);
       drop(job.id);
     } catch (e) {
       if (!stop.signal.aborted) set({ error: e.message });
@@ -36,8 +36,8 @@ export function useUploads(uid, onDone) {
 
   return {
     jobs,
-    add: (num, files) => {
-      const fresh = files.map((file) => ({ id: crypto.randomUUID(), num, file, part: 0, error: null }));
+    add: (num, files, folder = "") => {
+      const fresh = files.map((file) => ({ id: crypto.randomUUID(), num, file, folder, part: 0, error: null }));
       setJobs((all) => [...all, ...fresh]);
       fresh.forEach(start);
     },
