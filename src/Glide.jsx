@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { drawClearLens } from "./clearLens";
 import { createGlass } from "./glass";
+import { getTheme, isDark, useTheme } from "./theme";
 import { clamp, mix, reduced, spring } from "./motion";
 
 const H = 52; // тилкенин бийиктиги
@@ -188,7 +189,7 @@ const DROP = { w: 59, h: 39 }; // көтөрүлгөндөгү айнек
 const TOGGLE_BOX = { w: 96, h: 64 };
 const FROM = 2 + KNOB.w / 2;
 const TRAVEL = TRACK.w - FROM * 2;
-const OFF = [197, 196, 200];
+const OFF = { light: [197, 196, 200], dark: [75, 77, 90] };
 const ON = [101, 196, 102];
 
 /** Астындагы биринчи тунук эмес фон: айнек ошону көрсөтөт. */
@@ -202,6 +203,7 @@ const paperUnder = (el) => {
 
 /** Которгуч: басканда тунук айнек болуп көтөрүлөт, басса да, сүйрөсө да которулат. */
 export function GlassToggle({ label, checked, onChange }) {
+  const theme = useTheme();
   const track = useRef(null);
   const knob = useRef(null);
   const canvas = useRef(null);
@@ -217,14 +219,14 @@ export function GlassToggle({ label, checked, onChange }) {
     const w = mix(KNOB.w, DROP.w, p) + pull;
     const h = mix(KNOB.h, DROP.h, p) - pull * 0.4;
     const x = FROM + TRAVEL * k + (k - 0.5) * 11 * near;
-    const color = OFF.map((c, i) => Math.round(mix(c, ON[i], m.tone)));
+    const color = OFF[getTheme()].map((c, i) => Math.round(mix(c, ON[i], m.tone)));
     track.current.style.background = `rgb(${color.join(",")})`;
     const el = knob.current;
     el.style.width = `${w}px`;
     el.style.height = `${h}px`;
     el.style.transform = `translate3d(${x - w / 2}px, ${(TRACK.h - h) / 2}px, 0)`;
     el.style.setProperty("--p", near.toFixed(3));
-    if (near > 0.01) drawClearLens(canvas.current, TOGGLE_BOX, { x, w, h, p: near, track: TRACK, paper: m.paper, color });
+    if (near > 0.01) drawClearLens(canvas.current, TOGGLE_BOX, { x, w, h, p: near, track: TRACK, paper: m.paper, color, glow: isDark() ? 96 : 255 });
     canvas.current.style.opacity = near > 0.01 ? clamp(near * 3, 0, 1) : 0;
     canvas.current.style.transform = `translate3d(${x - TOGGLE_BOX.w / 2}px, ${(TRACK.h - TOGGLE_BOX.h) / 2}px, 0)`;
   };
@@ -270,7 +272,7 @@ export function GlassToggle({ label, checked, onChange }) {
       cancelAnimationFrame(m.raf);
       m.raf = 0;
     };
-  }, []);
+  }, [theme]);
   useEffect(() => {
     const to = checked ? 1 : 0;
     if (m.held || m.to === to) return;

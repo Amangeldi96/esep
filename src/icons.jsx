@@ -5,7 +5,7 @@ export function BrandLogo() {
     <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
       <path d="M20 5 34 12.500 20 20 6 12.500Z" fill="#2f55d4" />
       <path d="M6 19.500 20 27l14-7.500-4.500-2.500L20 22l-9.500-5Z" fill="#6f8bea" />
-      <path d="M6 26.500 20 34l14-7.500-4.500-2.500L20 29l-9.500-5Z" fill="#0d0d0f" />
+      <path d="M6 26.500 20 34l14-7.500-4.500-2.500L20 29l-9.500-5Z" className="logo-base" />
     </svg>
   );
 }

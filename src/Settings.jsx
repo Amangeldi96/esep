@@ -3,9 +3,10 @@ import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 
 import { auth } from "./firebase";
 import { Segmented, Switch } from "./fields";
 import { Sheet } from "./Sheet";
-import { Chevron } from "./icons";
+import { Chevron, CloseIcon } from "./icons";
 import { lockName } from "./LockScreen";
 import { getLang, LANGS, setLang, tr } from "./i18n";
+import { setTheme, useTheme } from "./theme";
 
 /** Сырсөздү Firebase'ден текшерет: туура болсо унчукпайт, болбосо ката берет. */
 const checkPassword = (password) =>
@@ -41,10 +42,17 @@ function PasswordField({ id, label, value, onChange, autoComplete, show }) {
 
 const ShowToggle = ({ show, onChange }) => <Switch label={tr("Сырсөздү көрсөтүү")} checked={show} onChange={onChange} />;
 
-export function SettingsSheet({ canClear, clearHint, lockOn, onLock, onPassword, onClear, onClose }) {
+/** Капталдагы меню турган экранбы: ал жерде жөндөөлөр менюнун жанынан чыгат. */
+export const besideMenu = () => window.matchMedia("(min-width: 821px)").matches;
+
+export function SettingsSheet({ canClear, clearHint, lockOn, onLock, onPassword, onClear, closing, onClose }) {
+  const [side] = useState(besideMenu);
+  const theme = useTheme();
+  const cross = side && <button type="button" className="side-close" aria-label={tr("Жабуу")} onClick={onClose}><CloseIcon /></button>;
   return (
-    <Sheet title={tr("Жөндөөлөр")} onClose={onClose}>
+    <Sheet title={tr("Жөндөөлөр")} className={side ? "side-sheet" : ""} backClass={side ? `beside ${closing ? "leaving" : ""}` : ""} tools={cross} onClose={onClose}>
       <Segmented label={tr("Тил")} value={getLang()} onChange={setLang} options={LANGS.map((l) => ({ ...l, lang: l.id }))} />
+      <Segmented label={tr("Тема")} value={theme} onChange={setTheme} options={[{ id: "light", label: tr("Жарык") }, { id: "dark", label: tr("Караңгы") }]} />
       <div className="apart-box">
         <Switch label={lockName()} checked={lockOn} onChange={onLock} />
         <small>{lockOn ? tr("Программа ачылганда сурайт.") : tr("Күйгүзсөңүз, программа ачылганда сурайт. 4 сандуу код да коёсуз.")}</small>
@@ -59,7 +67,7 @@ export function SettingsSheet({ canClear, clearHint, lockOn, onLock, onPassword,
           <Chevron />
         </button>}
       </div>
-      <button className="btn secondary full" type="button" onClick={onClose}>{tr("Жабуу")}</button>
+      {!side && <button className="btn secondary full" type="button" onClick={onClose}>{tr("Жабуу")}</button>}
     </Sheet>
   );
 }

@@ -1,6 +1,9 @@
+import { isDark } from "./theme";
+
 // Айнек линза: менюнун сүрөтүн текстура кылып алып, жарык сынуусун WebGL'де эсептейт.
 // WebGL жок болсо null кайтарат — анда CSS линзасы гана иштейт.
 const M = 24; // сценанын четиндеги боштук, px
+const tone = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 export const LENS_BOX = { w: 168, h: 104 };
 
 const VERT = "attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}";
@@ -9,6 +12,7 @@ precision highp float;
 uniform sampler2D scene;
 uniform vec2 box, sceneSize, centre, halfSize;
 uniform float dpr, p, margin;
+uniform vec3 glow;
 
 vec3 look(vec2 at) { return texture2D(scene, (at + margin) / sceneSize).rgb; }
 
@@ -34,7 +38,7 @@ void main() {
   c.g = look(base - push).g;
   c.b = look(base - push * 1.20).b;
   // Сынган түстөр четке жакын агарып, айнекке сиңет.
-  c = mix(c, vec3(0.992, 0.992, 1.0), smoothstep(0.6, 1.0, t) * 0.34 * p);
+  c = mix(c, glow, smoothstep(0.6, 1.0, t) * 0.34 * p);
 
   // Жогорку жана ылдыйкы ички көлөкө тилкеси
   float cap = smoothstep(0.86, 0.95, abs(n.y)) * smoothstep(5.9, 5.0, -d) * smoothstep(0.6, 4.2, -d);
@@ -84,7 +88,7 @@ export function createGlass(canvas, box = LENS_BOX) {
   ]) gl.texParameteri(gl.TEXTURE_2D, k, v);
 
   const u = (name) => gl.getUniformLocation(prog, name);
-  const loc = Object.fromEntries(["box", "sceneSize", "centre", "halfSize", "dpr", "p", "margin"].map((k) => [k, u(k)]));
+  const loc = Object.fromEntries(["box", "sceneSize", "centre", "halfSize", "dpr", "p", "margin", "glow"].map((k) => [k, u(k)]));
   const scene = document.createElement("canvas");
   const dpr = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
   const fit = (next) => {
@@ -122,10 +126,10 @@ export function createGlass(canvas, box = LENS_BOX) {
       g.arc(b.x + r, b.y + r, r, Math.PI / 2, Math.PI * 1.5);
       g.arc(b.x + b.w - r, b.y + r, r, -Math.PI / 2, Math.PI / 2);
       g.closePath();
-      g.fillStyle = "#fdfdff";
+      g.fillStyle = tone("--plate");
       g.fill();
       g.lineWidth = 0.6;
-      g.strokeStyle = "rgba(13,13,15,0.3)";
+      g.strokeStyle = isDark() ? "rgba(255,255,255,0.2)" : "rgba(13,13,15,0.3)";
       g.stroke();
     };
     const icon = (svg, color, box) => {
@@ -179,6 +183,7 @@ export function createGlass(canvas, box = LENS_BOX) {
     gl.uniform1f(loc.dpr, dpr);
     gl.uniform1f(loc.p, p);
     gl.uniform1f(loc.margin, M);
+    gl.uniform3f(loc.glow, ...(isDark() ? [0.3, 0.32, 0.4] : [0.992, 0.992, 1]));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     return true;
   };
@@ -194,17 +199,17 @@ export function createGlass(canvas, box = LENS_BOX) {
     scene.height = Math.round(size[1] * dpr);
     const g = scene.getContext("2d");
     g.scale(dpr, dpr);
-    g.fillStyle = "#fff";
+    g.fillStyle = tone("--paper");
     g.fillRect(0, 0, size[0], size[1]);
     g.translate(M, M);
     g.beginPath();
     g.arc(h / 2, h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
     g.arc(w - h / 2, h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
     g.closePath();
-    g.fillStyle = "#f6f5f9";
+    g.fillStyle = isDark() ? tone("--ground") : "#f6f5f9";
     g.fill();
     g.lineWidth = 0.6;
-    g.strokeStyle = "rgba(13,13,15,0.22)";
+    g.strokeStyle = isDark() ? "rgba(255,255,255,0.16)" : "rgba(13,13,15,0.22)";
     g.stroke();
     g.fillStyle = ink;
     g.textAlign = "center";

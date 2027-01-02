@@ -29,7 +29,7 @@ function usePageLock(ref) {
 }
 
 /** Ылдыйдан чыккан терезе: Escape жабат, Tab ичинде айланат. */
-export function Sheet({ title, onClose, className = "", tools, head, children }) {
+export function Sheet({ title, onClose, className = "", backClass = "", tools, head, children }) {
   const ref = useRef(null);
   const back = useRef(null);
   const pressed = useRef(false); // басуу күңүрт жерден башталганбы: сүйрөө терезени жаппайт
@@ -68,7 +68,7 @@ export function Sheet({ title, onClose, className = "", tools, head, children })
 
   return (
     <div
-      className="backdrop"
+      className={`backdrop ${backClass}`}
       ref={back}
       onPointerDown={(e) => { pressed.current = e.target === e.currentTarget; }}
       onClick={(e) => pressed.current && e.target === e.currentTarget && onClose()}

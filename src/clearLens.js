@@ -1,5 +1,6 @@
 // Которгучтун тунук айнеги. Пикселдер ушул жерде эсептелет, видеокарта (WebGL) колдонулбайт:
 // iPhone'дун видеокартасы ушул эле эсепти сары кылып көрсөткөн.
+// glow — четиндеги жарыктын күчү: караңгы темада ак эмес, боз.
 import { clamp } from "./motion.js";
 
 const ZOOM = 0.8; // ичиндеги тилке кичирейип көрүнөт
@@ -11,7 +12,7 @@ const step = (a, b, v) => {
 };
 
 /** Айнектин бир чекитинин түсү. v — борборунан аралыгы; cover — канчасы айнектин ичинде. */
-export function lensPixel(vx, vy, { x, w, h, p, track, paper, color, dpr }) {
+export function lensPixel(vx, vy, { x, w, h, p, track, paper, color, dpr, glow = 255 }) {
   const r = h / 2;
   const qx = Math.max(Math.abs(vx) - (w / 2 - r), 0);
   const qy = Math.abs(vy);
@@ -37,7 +38,7 @@ export function lensPixel(vx, vy, { x, w, h, p, track, paper, color, dpr }) {
   const white = (0.05 + 0.75 * (1 - inTrack)) * p;
   const rgb = [0, 1, 2].map((i) => {
     let c = paper[i] + (color[i] - paper[i]) * inTrack;
-    c += (255 - c) * white;
+    c += (glow - c) * white;
     c -= shade;
     return clamp(c + (118 - c) * hair, 0, 255);
   });

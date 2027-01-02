@@ -14,7 +14,8 @@ import { saveShared } from "./shared";
 import { useGiven } from "./given";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
-import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { besideMenu, ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
+import { reduced } from "./motion";
 import { AllTenders, TenderCard, TenderCounts, TenderList } from "./TenderCard";
 import { Documents } from "./Documents";
 import { GuaranteeSheet, TenderPage } from "./TenderPage";
@@ -295,6 +296,12 @@ export default function App() {
     setSheet(next);
   };
   const closeSheet = () => setSheet(null);
+  // Компьютерде жөндөөлөр капталга кайра кирип бүткөндө гана жоголот.
+  const closeSettings = () => {
+    if (!besideMenu() || reduced()) return closeSheet();
+    setSheet({ type: "settings", closing: true });
+    setTimeout(() => setSheet((now) => (now?.closing ? null : now)), 320);
+  };
   const goTo = (id) => {
     setTab(id);
     setPerson(null);
@@ -561,14 +568,14 @@ export default function App() {
           ))}
         </nav>
         <div className="nav-right">
-          {tab !== "overview" && (!admin || (canGive && tab === "debt")) && (
+          {(tab === "tenders" || tab === "debt") && (!admin || (canGive && tab === "debt")) && (
             <button type="button" className="btn primary nav-cta" disabled={!canEdit && !canGive} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
               {tab === "debt" ? tr("Карыз кошуу") : tr("Тендер кошуу")}
             </button>
           )}
           {tab === "profile" && (
             <>
-              <button type="button" className="round glass" aria-label={tr("Жөндөөлөр")} onClick={() => open({ type: "settings" })}><GearIcon /></button>
+              <button type="button" className={`round glass gear ${sheet?.type === "settings" && !sheet.closing ? "turned" : ""}`} aria-label={tr("Жөндөөлөр")} onClick={() => open({ type: "settings" })}><GearIcon /></button>
               <button type="button" className="round glass exit" aria-label={tr("Аккаунттан чыгуу")} onClick={askLogout}><ExitIcon /></button>
             </>
           )}
@@ -820,7 +827,8 @@ export default function App() {
           onLock={() => open({ type: lockOn ? "lock-off" : "lock-on" })}
           onPassword={() => open({ type: "password" })}
           onClear={admin ? null : () => open({ type: "clear" })}
-          onClose={closeSheet}
+          closing={sheet.closing}
+          onClose={closeSettings}
         />
       )}
       {sheet?.type === "lock-on" && <LockSetup user={user} onDone={() => setLockOn(true)} onClose={() => open({ type: "settings" })} />}
