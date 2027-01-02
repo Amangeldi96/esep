@@ -1068,6 +1068,7 @@ button.tt-status:hover { background: #dfe8f4; }
 .debt-part b { display: block; height: 100%; border-radius: 4px; background: #c9384b; }
 .debt-table { --cols: 6; overflow: hidden; border-radius: 0 0 18px 18px; }
 .debt-why { max-width: 520px; font-weight: 600; overflow-wrap: anywhere; }
+.debt-given { display: block; margin-top: 2px; color: #2444ae; font-size: 12.5px; font-weight: 600; }
 .debt-tools { display: flex; justify-content: flex-end; gap: 8px; }
 .tt-tool.remove { background: #cf2b3c; }
 .even tbody .tt-edit, .even tbody .tt-error { background: #f2f9f5; }
@@ -1079,6 +1080,21 @@ button.tt-status:hover { background: #dfe8f4; }
 .even .tt-error td { grid-column: 1 / -1; }
 .debt-table .tt-edit [data-field="label"] { width: 220px; max-width: 100%; }
 .debt-table .tt-edit [data-field="amount"] { width: 120px; text-align: right; }
+
+/* Админдин барагы */
+.admin-table { overflow: hidden; border-radius: 18px; }
+.admin-who { max-width: 420px; }
+.admin-who b { display: block; font-weight: 700; overflow-wrap: anywhere; }
+.admin-table small { display: block; color: var(--quiet); font-size: 12.5px; font-weight: 500; overflow-wrap: anywhere; }
+.home-who { max-width: 190px; overflow-wrap: break-word; }
+.admin-who button { font: inherit; text-align: left; }
+.admin-who button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.admin-list { display: grid; gap: 14px; }
+.admin-gate { display: grid; gap: 12px; padding: 24px; }
+.group.admin-gate > * + * { border-top: 0; }
+.admin-gate h2 { font-size: 21px; }
+.admin-gate p { line-height: 1.45; overflow-wrap: anywhere; }
+.admin-acts { display: flex; flex-wrap: wrap; gap: 10px; }
 
 @media (max-width: 359px) {
   .folder { gap: 8px; padding: 8px 9px; }

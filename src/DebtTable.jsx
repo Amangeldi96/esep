@@ -84,8 +84,9 @@ function Part({ amount, total }) {
   return <span className="debt-part"><i aria-hidden="true"><b style={{ width: `${part}%` }} /></i>{text}</span>;
 }
 
-/** Компьютердеги карыздар: өйдөсүндө жалпы сандар, астында таблица. picked — башкы беттен басып келген карыз. */
-export function DebtTable({ list, calc, when, picked, canEdit, onAdd, onSave, onDelete }) {
+/** Компьютердеги карыздар: өйдөсүндө жалпы сандар, астында таблица. picked — башкы беттен басып келген карыз.
+ * canChange(d) — ушул карызды оңдосо болобу; onEdit болсо, оңдоо саптын ичинде эмес, терезеде ачылат. */
+export function DebtTable({ list, calc, when, picked, canEdit, canChange, onEdit, onAdd, onSave, onDelete }) {
   const [editing, setEditing] = useState(null);
   const short = calc.left < 0;
   return (
@@ -116,18 +117,18 @@ export function DebtTable({ list, calc, when, picked, canEdit, onAdd, onSave, on
               </tr>
             </thead>
             <tbody>
-              {list.map((d, i) => (editing === d.id && canEdit ? (
+              {list.map((d, i) => (editing === d.id && canChange(d) ? (
                 <EditRow key={d.id} d={d} at={i + 1} total={calc.debt} onSave={(rec) => { onSave(d, rec); setEditing(null); }} onClose={() => setEditing(null)} />
               ) : (
                 <tr key={d.id} className={picked === d.id ? "on" : undefined}>
                   <td className="quiet">{i + 1}</td>
-                  <td className="debt-why">{d.label}</td>
+                  <td className="debt-why">{d.label}{d.given && <small className="debt-given">{tr("Админ кошкон")}</small>}</td>
                   <td className="quiet">{when(d) || "—"}</td>
                   <td><Part amount={d.amount} total={calc.debt} /></td>
                   <td className="end">{fmt(d.amount)}</td>
                   <td className="debt-tools">
-                    {canEdit && <button type="button" className="tt-tool" aria-label={`${tr("Өзгөртүү")}: ${d.label}`} title={tr("Өзгөртүү")} onClick={() => setEditing(d.id)}><PencilIcon /></button>}
-                    {canEdit && <button type="button" className="tt-tool remove" aria-label={`${tr("Өчүрүү")}: ${d.label}`} title={tr("Өчүрүү")} onClick={() => onDelete(d)}><TrashIcon /></button>}
+                    {canChange(d) && <button type="button" className="tt-tool" aria-label={`${tr("Өзгөртүү")}: ${d.label}`} title={tr("Өзгөртүү")} onClick={() => (onEdit ? onEdit(d) : setEditing(d.id))}><PencilIcon /></button>}
+                    {canChange(d) && <button type="button" className="tt-tool remove" aria-label={`${tr("Өчүрүү")}: ${d.label}`} title={tr("Өчүрүү")} onClick={() => onDelete(d)}><TrashIcon /></button>}
                   </td>
                 </tr>
               )))}

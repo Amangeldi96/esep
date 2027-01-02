@@ -6,14 +6,15 @@ import { getLang, tr } from "./i18n";
 import { tenderName } from "./records";
 import { Sign } from "./Status";
 
-/** Компьютердеги башкы беттин акыркы тендерлери: чоң таблицанын кыскасы. */
-export function HomeTable({ list, onOpen }) {
+/** Компьютердеги башкы беттин акыркы тендерлери: чоң таблицанын кыскасы. whoOf — админге гана: тендер кимдики. */
+export function HomeTable({ list, whoOf, onOpen }) {
   return (
-    <table className="even home-table">
+    <table className="even home-table" style={whoOf && { "--cols": 8 }}>
       <thead>
         <tr>
           <th scope="col">{tr("Статус")}</th>
           <th scope="col">{tr("Тендер номер")}</th>
+          {whoOf && <th scope="col">{tr("Колдонуучу")}</th>}
           <th scope="col">{tr("Компания")}</th>
           <th scope="col">{tr("Лот аталышы")}</th>
           <th scope="col">{tr("Күнү")}</th>
@@ -22,12 +23,14 @@ export function HomeTable({ list, onOpen }) {
         </tr>
       </thead>
       <tbody>
-        {list.map(({ t, share }) => {
+        {list.map((x) => {
+          const { t, share } = x;
           const status = tr(statusOf(t));
           return (
-            <tr key={t.num}>
+            <tr key={x.key ?? t.num}>
               <td><span role="img" aria-label={status} title={status}><Sign status={statusOf(t)} /></span></td>
-              <td><span className="tt-code"><button type="button" className="code" onClick={() => onOpen(t)}>{tenderName(t)}</button>{t.code && <CopyButton text={t.code} />}</span></td>
+              <td><span className="tt-code"><button type="button" className="code" onClick={() => onOpen(x)}>{tenderName(t)}</button>{t.code && <CopyButton text={t.code} />}</span></td>
+              {whoOf && <td className="home-who">{whoOf(x.who)}</td>}
               <td className="home-company">{t.company || tr("Папкасыз")}</td>
               <td className="home-lot" title={t.goods || undefined}><span>{t.goods || "—"}</span></td>
               <td className="quiet">{dayText(getLang(), tenderDay(t)) || "—"}</td>

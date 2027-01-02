@@ -1,12 +1,17 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signOut } from "firebase/auth";
 import { auth } from "./firebase";
-import { FAILED, fmt, isFailed, isWaiting, restored, sumOf, summarize, toneOf, TONES, withStatus } from "./calc";
+import { FAILED, fmt, isFailed, isWaiting, restored, sumOf, summarize, summarizeAll, toneOf, TONES, withStatus } from "./calc";
 import { useLedger } from "./useLedger";
 import { useUploads } from "./useUploads";
 import { LockOff, LockScreen, LockSetup } from "./LockScreen";
 import { AWAY_MS, dropLock, markSeen, readLock, seenLately } from "./lock";
 import { removeFiles } from "./removeFiles";
+import { byChange, isAdminEmail, ledgerOf, userRow } from "./admin";
+import { AdminGate, nameOf, PeopleList } from "./AdminPage";
+import { useEveryone } from "./useEveryone";
+import { saveShared } from "./shared";
+import { useGiven } from "./given";
 import { Dock } from "./Dock";
 import { AuthScreen } from "./AuthScreen";
 import { ClearSheet, PasswordSheet, SettingsSheet } from "./Settings";
@@ -19,7 +24,7 @@ import { folderNames, inFolder, isSeparate, removeFolder, renameFolder, setSepar
 import { hasNewVersion, PullToRefresh } from "./Pull";
 import { DebtTable } from "./DebtTable";
 import { HomeTable } from "./HomeTable";
-import { ApartProfit, FolderGrid, FolderSheet } from "./folders";
+import { ApartProfit, FolderGrid, FolderSheet, PeopleGrid } from "./folders";
 import { Sheet } from "./Sheet";
 import { StatusSheet, useWide } from "./TenderTable";
 import { BackIcon, BrandLogo, Chevron, ExitIcon, GearIcon, HeroMark, NoIcon, PencilIcon, TabIcon } from "./icons";
@@ -32,10 +37,13 @@ const NAV_ITEMS = [
   { id: "profile", label: "Профиль" }
 ];
 
+const NOBODY = { tenders: [], debts: [], folders: [], separate: [] };
+
 // Тандалган күнү; күнү жок эски жазууда мурда сакталган жазуусу.
 const debtWhen = (d) => dayText(getLang(), debtDay(d)) || d.date || (d.isBase ? tr("Баштапкы") : "");
 
 const removeProblem = (code) => {
+  if (code === "given-failed") return tr("Сакталган жок. Интернетти текшерип, кайра аракет кылыңыз.");
   if (code === "files-net") return tr("Интернет жок, эч нерсе өчкөн жок.");
   if (code === "files-setup") return tr("Cloudinary ачкычы Vercel'ге коюла элек, эч нерсе өчкөн жок.");
   return tr("Файл Cloudinary'ден өчпөй койду. Бир аздан кийин кайра аракет кылыңыз.");
@@ -140,6 +148,16 @@ const ListHead = ({ title, onAll }) => (
   </div>
 );
 
+/** Барактын башы. name болсо (админ колдонуучуну ачканда) — анын аты жана артка баскычы. */
+const PersonHead = ({ name, title, onBack, children }) => (name ? (
+  <div className="folder-head">
+    <button type="button" className="round glass" aria-label={tr("Артка")} onClick={onBack}><BackIcon /></button>
+    <div className="page-head"><h1>{name}</h1><p>{title}: {children}</p></div>
+  </div>
+) : (
+  <div className="page-head"><h1>{title}</h1><p>{children}</p></div>
+));
+
 /** Башкы эсеп: үлүштүн канчасы карызга кетет, канчасы калат. */
 function Balance({ calc }) {
   const short = calc.left < 0;
@@ -180,15 +198,49 @@ export default function App() {
   const [stale, setStale] = useState(false); // акыркы тартып жаңыртуу ишке ашпай калды
 
   const [forgetting, setForgetting] = useState(false);
-  const ledger = useLedger(user?.uid);
+  const own = useLedger(user?.uid);
+  const [admin, setAdmin] = useState(null); // null — азырынча белгисиз
+  useEffect(() => {
+    let alive = true;
+    setAdmin(null);
+    if (!user) return undefined; // кире электе «админ эмес» деп чечпейт, болбосо админге адегенде кадимки бет көрүнүп кетет
+    isAdminEmail(user?.email).catch(() => false).then((yes) => alive && setAdmin(yes));
+    return () => { alive = false; };
+  }, [user]);
+  // Админ: башкы бетте баарынын жыйындысы, «Тендерлер» менен «Карызда» ар бир колдонуучу өзүнчө.
+  const everyone = useEveryone(user, admin === true);
+  const [person, setPerson] = useState(null); // тандалган колдонуучунун uid'и
+  const people = useMemo(() => byChange(everyone.docs.map((d) => userRow(d.id, d.data, d.given))), [everyone.docs]);
+  const ledgers = useMemo(() => everyone.docs.map(ledgerOf), [everyone.docs]);
+  const total = useMemo(() => summarizeAll(ledgers), [ledgers]);
+  const whoOf = (id) => nameOf(people.find((p) => p.id === id) ?? {});
+  // Башкалардын эсеби окулат гана: canEdit жок, update эч нерсе жазбайт. Админ карызды гана кошот, ал өзүнчө сакталат.
+  const ledger = admin
+    ? { ...(ledgers.find((l) => l.id === person) ?? NOBODY), load: everyone.status === "ready" ? "ready" : "loading", save: "idle", conflict: false, canEdit: false, update: () => {} }
+    : own;
   const { tenders, debts, folders, separate, update, canEdit } = ledger;
-  const changeFiles = (num, change) => update((now) => ({
+  const changeFiles = (num, change) => own.update((now) => ({
     tenders: now.tenders.map((t) => (t.num === num ? { ...t, files: change(t.files ?? []) } : t))
   }));
-  const uploads = useUploads(user?.uid, (num, file) => changeFiles(num, (files) => [...files, file]));
-  const calc = useMemo(() => summarize(tenders, debts, separate), [tenders, debts, separate]);
+  const ownUploads = useUploads(user?.uid, (num, file) => changeFiles(num, (files) => [...files, file]));
+  const uploads = admin ? { ...ownUploads, jobs: [] } : ownUploads; // num'дар ар кимде кайталанат: өз файлдары бөтөндүкүндө көрүнбөсүн
+  const overall = Boolean(admin) && person === null;
+  const given = useGiven(user?.uid, admin === false);
+  const shownDebts = useMemo(() => (admin ? debts : [...debts, ...given]), [admin, debts, given]); // өзүнүкү жана админ кошкондору
+  const canGive = Boolean(admin) && person !== null && everyone.status === "ready";
+  const canChange = (d) => (admin ? canGive : canEdit) && Boolean(d.given) === Boolean(admin);
+  const single = useMemo(() => summarize(tenders, shownDebts, separate), [tenders, shownDebts, separate]);
+  const calc = overall ? total : single;
 
   const names = useMemo(() => folderNames(folders, tenders), [folders, tenders]);
+
+  const ownName = user?.displayName || newName;
+  useEffect(() => {
+    if (!user || admin !== false || own.load !== "ready" || own.save !== "idle") return undefined;
+    // Бир аз күтөт: удаа-удаа өзгөртүүлөр бир эле жолу жазылсын.
+    const later = setTimeout(() => saveShared(user, ownName, own), 1200);
+    return () => clearTimeout(later);
+  }, [user, admin, ownName, own.load, own.save, own.tenders, own.debts, own.folders, own.separate]);
 
   const [locked, setLocked] = useState(false);
   const [lockOn, setLockOn] = useState(false);
@@ -226,6 +278,7 @@ export default function App() {
 
   if (authLoading) return <div className="loading-screen">{tr("Жүктөлүүдө...")}</div>;
   if (!user) return <AuthScreen onName={setNewName} />;
+  if (admin === null) return <div className="loading-screen">{tr("Жүктөлүүдө...")}</div>;
 
   const open = (next) => {
     setDialOpen(false);
@@ -234,6 +287,7 @@ export default function App() {
   const closeSheet = () => setSheet(null);
   const goTo = (id) => {
     setTab(id);
+    setPerson(null);
     setFolder(null);
     setOnlyFailed(false);
     setHomeTone(null);
@@ -262,8 +316,18 @@ export default function App() {
     setOpenId(`t${t.num}`);
     window.scrollTo(0, 0);
   };
-  const showTender = (t) => {
+  const openPerson = (id) => {
+    setPerson(id);
+    setFolder(null);
+    setBrowsing(false);
+    setOpenId(null);
+    setQuery("");
+    setFilter({});
+    window.scrollTo(0, 0);
+  };
+  const showTender = ({ t, who }) => {
     goTo("tenders");
+    if (who) setPerson(who);
     setFolder(t.company || "");
     setOpenId(`t${t.num}`);
   };
@@ -279,8 +343,15 @@ export default function App() {
     closeSheet();
   };
   const patchTender = (num, patch) => update({ tenders: tenders.map((t) => (t.num === num ? { ...t, ...patch } : t)) });
-  const saveDebt = (rec) => {
+  const saveDebt = async (rec) => {
     const old = sheet.item;
+    if (admin) {
+      await everyone.give(person, (list) => (old
+        ? list.map((d) => (d.id === old.id ? { ...d, ...rec } : d))
+        : [...list, { id: `a_${Date.now()}`, ...rec, given: true }]));
+      closeSheet();
+      return;
+    }
     update({
       debts: old
         ? debts.map((d) => (d.id === old.id ? { ...d, ...rec } : d))
@@ -379,12 +450,14 @@ export default function App() {
     title: tr("Карызды өчүрөсүзбү?"),
     text: tr("«{label}», {sum}. Кайра калыбына келтирүүгө болбойт.", { label: d.label, sum: fmt(d.amount) }),
     action: tr("Өчүрүү"),
-    run: () => update({ debts: debts.filter((x) => x.id !== d.id) })
+    run: () => (d.given
+      ? everyone.give(person, (list) => list.filter((x) => x.id !== d.id))
+      : update({ debts: debts.filter((x) => x.id !== d.id) }))
   });
   const askLogout = () => open({
     type: "confirm",
     title: tr("Аккаунттан чыгасызбы?"),
-    text: ledger.save === "idle"
+    text: own.save === "idle"
       ? tr("Эсебиңиз булутта сакталып турат. Кайра кирүү үчүн email жана сырсөз керек.")
       : tr("Акыркы өзгөртүү булутка сактала элек. Адегенде интернетке туташып, сакталганын күтүңүз."),
     action: tr("Чыгуу"),
@@ -392,10 +465,11 @@ export default function App() {
   });
 
   const refresh = async () => {
-    const [data, version] = await Promise.all([ledger.refresh(), hasNewVersion().catch(() => null)]);
+    if (admin) everyone.reload();
+    const [data, version] = await Promise.all([own.refresh(), hasNewVersion().catch(() => null)]);
     setStale(!data || version === null);
     // Сакталбай калган өзгөртүү же жүктөлүп жаткан файл болсо, баракты кайра ачпайбыз.
-    if (version && data && ledger.save === "idle" && !uploads.jobs.length) window.location.reload();
+    if (version && data && own.save === "idle" && !ownUploads.jobs.length) window.location.reload();
   };
 
   const nav = NAV_ITEMS.map((item) => ({ ...item, label: tr(item.label) }));
@@ -408,7 +482,16 @@ export default function App() {
   const visible = shown.filter((x) => isFailed(x.t) === onlyFailed);
   const openTender = (browsing ? calc.list : shown).find((x) => `t${x.t.num}` === openId);
   const docsTender = tenders.find((t) => t.num === docs);
-  const loading = ledger.load === "loading";
+  // Колдонуучу жок кезде да бош барактардын ордуна эмне үчүн экенин айткан билдирүү чыгат.
+  const gate = everyone.status === "ready" && !people.length ? "empty" : everyone.status;
+  const blocked = Boolean(admin) && ["verify", "denied", "net", "empty"].includes(gate);
+  const loading = ledger.load === "loading" && !blocked;
+  const shownNow = !loading && !blocked;
+  const homeDebts = overall ? total.debts : shownDebts;
+  const counted = active.filter((x) => !isWaiting(x.t));
+  const apart = counted.filter((x) => isSeparate(separate, x.t.company));
+  const apartNames = names.filter((n) => isSeparate(separate, n));
+  const aside = person !== null && (admin ? whoOf(person) : "");
   const board = {
     tenders,
     names,
@@ -419,6 +502,7 @@ export default function App() {
     onFolder: (id) => {
       if (id !== null) return openFolder(id);
       goTo("tenders");
+      setPerson(person);
       setBrowsing(true);
     },
     onAdd: () => open({ type: "tender" }),
@@ -467,9 +551,11 @@ export default function App() {
           ))}
         </nav>
         <div className="nav-right">
-          <button type="button" className="btn primary nav-cta" disabled={!canEdit} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
-            {tab === "debt" ? tr("Карыз кошуу") : tr("Тендер кошуу")}
-          </button>
+          {(!admin || (canGive && tab === "debt")) && (
+            <button type="button" className="btn primary nav-cta" disabled={!canEdit && !canGive} onClick={() => open({ type: tab === "debt" ? "debt" : "tender" })}>
+              {tab === "debt" ? tr("Карыз кошуу") : tr("Тендер кошуу")}
+            </button>
+          )}
           {tab === "profile" && (
             <>
               <button type="button" className="round glass" aria-label={tr("Жөндөөлөр")} onClick={() => open({ type: "settings" })}><GearIcon /></button>
@@ -483,44 +569,57 @@ export default function App() {
 
       <main className="container">
         <Notices ledger={ledger} stale={stale} />
+        {blocked && <AdminGate status={gate} onRetry={everyone.reload} />}
         {loading && <div className="empty">{tr("Эсебиңиз жүктөлүүдө...")}</div>}
 
-        {!loading && tab === "overview" && (
+        {shownNow && tab === "overview" && (
           <div className={calc.list.length ? "home" : "home fresh"}>
             <Balance calc={calc} />
-            <ApartProfit names={names} separate={separate} list={active.filter((x) => !isWaiting(x.t))} onOpen={(name) => { goTo("tenders"); openFolder(name); }} />
+            {apartNames.length > 0 && <ApartProfit inside={apart} onOpen={() => { goTo("tenders"); openFolder(apartNames.length === 1 ? apartNames[0] : null); }} />}
             {calc.list.length > 0 && <TenderCounts list={calc.list} value={homeTone} onChange={setHomeTone} />}
             <div className="two-col">
               <section>
-                <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={tenders.length > 0 && (() => { goTo("tenders"); setBrowsing(true); })} />
+                <ListHead title={homeTone ? tr(TONES.find((x) => x.tone === homeTone).label) : tr("Акыркы тендерлер")} onAll={calc.list.length > 0 && (() => { goTo("tenders"); if (!admin) setBrowsing(true); })} />
                 <div className={recent.length ? (wide ? "group" : "tender-list") : "group"}>
-                  {wide && recent.length > 0 && <HomeTable list={recent} onOpen={showTender} />}
-                  {!wide && recent.map((x) => <TenderCard key={x.t.num} item={x} about={tenderAbout(x.t)} onOpen={() => showTender(x.t)} />)}
-                  {!recent.length && <div className="empty">{calc.list.length ? tr("Мындай тендер жок.") : tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
+                  {wide && recent.length > 0 && <HomeTable list={recent} whoOf={overall ? whoOf : undefined} onOpen={showTender} />}
+                  {!wide && recent.map((x) => <TenderCard key={x.key ?? x.t.num} item={x} about={[overall && whoOf(x.who), tenderAbout(x.t)].filter(Boolean).join(", ")} onOpen={() => showTender(x)} />)}
+                  {!recent.length && <div className="empty">{calc.list.length || admin ? tr("Мындай тендер жок.") : tr("Тендер жок. Биринчи тендериңизди кошуңуз.")}</div>}
                 </div>
               </section>
               <section>
-                <ListHead title={tr("Акыркы карыздар")} onAll={debts.length > 0 && (() => goTo("debt"))} />
+                <ListHead title={tr("Акыркы карыздар")} onAll={homeDebts.length > 0 && (() => goTo("debt"))} />
                 <div className="group recent">
-                  {debtsByDay(debts).slice(0, wide ? 5 : 3).map((d) => {
+                  {debtsByDay(homeDebts).slice(0, wide ? 5 : 3).map((d) => {
+                    const under = [overall && whoOf(d.who), debtWhen(d)].filter(Boolean).join(", ");
                     return (
-                      <button className="row" type="button" key={d.id} onClick={() => { goTo("debt"); setOpenId(d.id); }}>
+                      <button className="row" type="button" key={d.key ?? d.id} onClick={() => { goTo("debt"); if (overall) setPerson(d.who); setOpenId(d.id); }}>
                         <DayMark day={debtDay(d)} icon="debt" />
-                        <span className="recent-text"><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
+                        <span className="recent-text"><b>{d.label}</b>{under && <small>{under}</small>}</span>
                         <span className="sum">{fmt(d.amount)}</span>
                       </button>
                     );
                   })}
-                  {!debts.length && <div className="empty">{tr("Карыз жок.")}</div>}
+                  {!homeDebts.length && <div className="empty">{tr("Карыз жок.")}</div>}
                 </div>
               </section>
             </div>
           </div>
         )}
 
-        {!loading && tab === "tenders" && (
+        {shownNow && tab === "tenders" && (
           <>
-            {openTender ? (
+            {overall ? (
+              <>
+                <div className="page-head">
+                  <h1>{tr("Тендерлер")}</h1>
+                  <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: active.length, sum: fmt(calc.totalShare) })}</p>
+                </div>
+                <PeopleGrid
+                  people={people.map((p) => ({ id: p.id, name: nameOf(p), full: p.tenders > 0, sum: total.each.get(p.id)?.totalShare, note: tr("{n} тендер", { n: total.each.get(p.id)?.list.filter((x) => !isFailed(x.t)).length }) }))}
+                  onOpen={openPerson}
+                />
+              </>
+            ) : openTender ? (
               <TenderPage
                 item={openTender}
                 canEdit={canEdit}
@@ -541,7 +640,7 @@ export default function App() {
                 query={query}
                 onQuery={setQuery}
                 board={board}
-                onBack={() => goTo("overview")}
+                onBack={() => (admin ? openPerson(person) : goTo("overview"))}
                 onOpen={(t) => {
                   listTop.current = window.scrollY;
                   openFromList(t);
@@ -549,10 +648,7 @@ export default function App() {
               />
             ) : folder === null ? (
               <>
-                <div className="page-head">
-                  <h1>{tr("Тендерлер")}</h1>
-                  <p>{tr("{n} тендер, жалпы үлүш {sum}", { n: active.length, sum: fmt(calc.totalShare) })}</p>
-                </div>
+                <PersonHead name={aside} title={tr("Тендерлер")} onBack={() => goTo("tenders")}>{tr("{n} тендер, жалпы үлүш {sum}", { n: active.length, sum: fmt(calc.totalShare) })}</PersonHead>
                 <FolderGrid names={names} separate={separate} list={calc.list} canAdd={canEdit} onAdd={() => open({ type: "folder" })} onOpen={openFolder} />
               </>
             ) : (
@@ -560,6 +656,7 @@ export default function App() {
                 <button type="button" className="round glass" aria-label={onlyFailed ? tr("Артка") : tr("Папкаларга кайтуу")} onClick={() => (onlyFailed ? setOnlyFailed(false) : openFolder(null))}><BackIcon /></button>
                 <div className="page-head">
                   <h1>{folder || tr("Папкасыз")}</h1>
+                  {aside && <p><b>{aside}</b></p>}
                   <p>{onlyFailed
                     ? tr("Ишке ашпаган тендерлер: {n}", { n: failedCount })
                     : visible.length ? tr("{n} тендер, {sum}", { n: visible.length, sum: fmt(visible.reduce((sum, x) => sum + x.share, 0)) }) : tr("Бош")}</p>
@@ -594,41 +691,46 @@ export default function App() {
             {!browsing && folder !== null && !openTender && !visible.length && (
               <div className="group">
                 {onlyFailed && !failedCount && <div className="empty">{tr("Ишке ашпаган тендер жок.")}</div>}
-                {!onlyFailed && <div className="empty">{tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
+                {!onlyFailed && <div className="empty">{admin ? tr("Бош") : tr("Папка бош. Тендерди «+» баскычы менен кошуңуз.")}</div>}
               </div>
             )}
           </>
         )}
 
-        {!loading && tab === "debt" && (
+        {shownNow && tab === "debt" && (
           <>
-            <div className="page-head">
-              <h1>{tr("Карыз")}</h1>
-              <p>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</p>
-            </div>
-            {wide && (
+            <PersonHead name={aside} title={tr("Карыз")} onBack={() => goTo("debt")}>{calc.debt === 0 ? tr("Карыз жок") : calc.cleared ? tr("Жалпы {sum}, үлүш толук жабат", { sum: fmt(calc.debt) }) : tr("Жалпы {sum}, калганы {left}", { sum: fmt(calc.debt), left: fmt(calc.remainingDebt) })}</PersonHead>
+            {overall && (
+              <PeopleGrid
+                people={people.map((p) => ({ id: p.id, name: nameOf(p), full: p.debts > 0, sum: total.each.get(p.id)?.debt, note: tr("{n} карыз", { n: p.debts }) }))}
+                onOpen={openPerson}
+              />
+            )}
+            {wide && !overall && (
               <DebtTable
-                list={debtsByDay(debts)}
+                list={debtsByDay(shownDebts)}
                 calc={calc}
                 when={debtWhen}
                 picked={openId}
-                canEdit={canEdit}
+                canEdit={canEdit || canGive}
+                canChange={canChange}
+                onEdit={admin ? (d) => open({ type: "debt", item: d }) : undefined}
                 onAdd={() => open({ type: "debt" })}
                 onSave={(d, rec) => update((now) => ({ debts: now.debts.map((x) => (x.id === d.id ? { ...x, ...rec } : x)) }))}
                 onDelete={askDeleteDebt}
               />
             )}
-            {!wide && <div className="group">
-              {debtsByDay(debts).map((d) => {
+            {!wide && !overall && <div className="group">
+              {debtsByDay(shownDebts).map((d) => {
                 const isOpen = openId === d.id;
                 return (
                   <section key={d.id} className={`acc-item ${isOpen ? "open" : ""}`}>
                     <button className="row" type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? null : d.id)}>
-                      <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}</span>
+                      <span><b>{d.label}</b>{debtWhen(d) && <small>{debtWhen(d)}</small>}{d.given && <small className="debt-given">{tr("Админ кошкон")}</small>}</span>
                       <span className="sum">{fmt(d.amount)}</span>
                       <Chevron />
                     </button>
-                    {isOpen && canEdit && (
+                    {isOpen && canChange(d) && (
                       <div className="acc-body">
                         <div className="acc-actions">
                           <button className="btn secondary" type="button" onClick={() => open({ type: "debt", item: d })}>{tr("Өзгөртүү")}</button>
@@ -639,7 +741,7 @@ export default function App() {
                   </section>
                 );
               })}
-              {!debts.length && <div className="empty">{tr("Карыз жазылган эмес.")}</div>}
+              {!shownDebts.length && <div className="empty">{tr("Карыз жазылган эмес.")}</div>}
             </div>}
           </>
         )}
@@ -651,9 +753,10 @@ export default function App() {
               <div className="page-head">
                 <h1>{name}</h1>
                 <p>{user.email}</p>
+                {admin && <p><b>{tr("Админ")}</b></p>}
               </div>
             </div>
-            <div className="group">
+            {!blocked && <div className="group">
               <table className="tbl">
                 <tbody>
                   <tr><td>{tr("Тендерлер")}</td><td>{active.length}</td></tr>
@@ -663,12 +766,14 @@ export default function App() {
                   <tr className={`total ${calc.left < 0 ? "loss" : ""}`}><td>{calc.left < 0 ? tr("Жетпей жатат") : tr("Таза калдык")}</td><td>{fmt(Math.abs(calc.left))}</td></tr>
                 </tbody>
               </table>
-            </div>
+            </div>}
+            {admin && !blocked && <PeopleList rows={people} onOpen={(id) => { goTo("tenders"); openPerson(id); }} />}
           </>
         )}
+
       </main>
 
-      <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => setDialOpen((v) => !v)} adding={dialOpen} canAdd={canEdit} />
+      <Dock items={nav} tab={tab} onSelect={goTo} onAdd={() => (admin ? open({ type: "debt" }) : setDialOpen((v) => !v))} adding={dialOpen} canAdd={admin ? canGive && tab === "debt" : canEdit} />
 
       {docsTender && (
         <Documents
@@ -704,7 +809,7 @@ export default function App() {
           lockOn={lockOn}
           onLock={() => open({ type: lockOn ? "lock-off" : "lock-on" })}
           onPassword={() => open({ type: "password" })}
-          onClear={() => open({ type: "clear" })}
+          onClear={admin ? null : () => open({ type: "clear" })}
           onClose={closeSheet}
         />
       )}

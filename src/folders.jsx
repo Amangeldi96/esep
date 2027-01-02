@@ -59,14 +59,32 @@ export function FolderGrid({ names, separate, list, canAdd, onAdd, onOpen }) {
   );
 }
 
-/** Башкы бетте: өзүнчө эсептелген папкалардын жалпы пайдасы, аттары жазылбайт. list — ишке ашпаганы жок тизме. */
-export function ApartProfit({ names, separate, list, onOpen }) {
-  const folders = names.filter((name) => isSeparate(separate, name));
-  if (!folders.length) return null;
-  const inside = list.filter((x) => isSeparate(separate, x.t.company));
+/** Админге: ар бир колдонуучу өзүнчө папка. people — { id, name, note, sum, full }. */
+export function PeopleGrid({ people, onOpen }) {
+  return (
+    <div className="folders">
+      {people.map((p, i) => {
+        const [back, front] = COLORS[i % COLORS.length];
+        return (
+          <button type="button" key={p.id} className="folder" style={{ "--back": back, "--front": front }} onClick={() => onOpen(p.id)}>
+            <FolderArt full={p.full} />
+            <span>
+              <b>{p.name}</b>
+              <small>{p.full ? fmt(p.sum) : tr("Бош")}</small>
+              {p.full && <small>{p.note}</small>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Башкы бетте: өзүнчө эсептелген папкалардын жалпы пайдасы, аттары жазылбайт. inside — ошол папкалардагы эсепке кирген тендерлер. */
+export function ApartProfit({ inside, onOpen }) {
   const [profit, share, rest] = ["profit", "share", "rest"].map((key) => sumOf(inside, key));
   return (
-    <button type="button" className="hero apart" onClick={() => onOpen(folders.length === 1 ? folders[0] : null)}>
+    <button type="button" className="hero apart" onClick={onOpen}>
       <HeroMark />
       <span className="hero-title">{tr("Өзүнчө эсептелген пайда")}<Chevron /></span>
       <span className="balance-sum">{fmt(profit)}</span>

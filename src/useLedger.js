@@ -153,6 +153,7 @@ export function useLedger(uid) {
 
   return {
     ...data,
+    updatedAt: base.current,
     load,
     save,
     conflict,

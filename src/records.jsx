@@ -152,18 +152,30 @@ export function TenderSheet({ tender, tenders, folders, folder, onSave, onClose 
   );
 }
 
+/** onSave убада кайтарса, ал бүткүчө терезе ачык турат; ишке ашпаса ката ушул жерде чыгат. */
 export function DebtSheet({ debt, onSave, onClose }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [amount, setAmount] = useState(editable(debt?.amount));
   const [reason, setReason] = useState(debt?.label ?? "");
   const [day, setDay] = useState(debt ? debtDay(debt) : todayIso());
   const error = useFieldError();
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (busy) return undefined;
     const sum = parseMoney(amount);
     if (!(sum > 0)) return error.fail("d-sum", tr("Карыздын суммасын жазыңыз."));
     if (!reason.trim()) return error.fail("d-why", tr("Карыздын себебин жазыңыз."));
-    onSave({ amount: sum, label: reason.trim(), day });
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onSave({ amount: sum, label: reason.trim(), day });
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+    return undefined;
   };
 
   return (
@@ -172,6 +184,7 @@ export function DebtSheet({ debt, onSave, onClose }) {
         <MoneyField id="d-sum" label={tr("Сумма")} value={amount} onChange={setAmount} placeholder="20 000" error={error.of("d-sum")} />
         <Field id="d-why" label={tr("Себеби")} value={reason} onChange={setReason} placeholder={tr("Мисалы: азык-түлүк")} error={error.of("d-why")} />
         <DateField id="d-day" label={tr("Күнү")} value={day} onChange={setDay} />
+        {failed && <div className="form-error" role="alert">{tr("Сакталган жок. Интернетти текшерип, кайра аракет кылыңыз.")}</div>}
         <Actions onClose={onClose} />
       </form>
     </Sheet>

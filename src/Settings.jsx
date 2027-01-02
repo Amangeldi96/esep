@@ -54,10 +54,10 @@ export function SettingsSheet({ canClear, clearHint, lockOn, onLock, onPassword,
           <span><b>{tr("Сырсөздү өзгөртүү")}</b></span>
           <Chevron />
         </button>
-        <button className="row danger" type="button" onClick={onClear} disabled={!canClear}>
+        {onClear && <button className="row danger" type="button" onClick={onClear} disabled={!canClear}>
           <span><b>{tr("Бардык эсепти өчүрүү")}</b><small>{clearHint}</small></span>
           <Chevron />
-        </button>
+        </button>}
       </div>
       <button className="btn secondary full" type="button" onClick={onClose}>{tr("Жабуу")}</button>
     </Sheet>

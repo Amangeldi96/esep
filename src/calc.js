@@ -1,4 +1,4 @@
-import { tendersByDay } from "./dates.js";
+import { tenderDay, tendersByDay } from "./dates.js";
 import { isSeparate } from "./folderList.js";
 
 // Акча эсептери жана сандарды окуу. Бул жерде React да, Firebase да жок.
@@ -144,6 +144,27 @@ export function summarize(tenders, debts, separate = []) {
     list,
     totalShare,
     apartShare: sum(apart),
+    debt,
+    remainingDebt: round2(Math.max(0, debt - totalShare)),
+    cleared: totalShare >= debt,
+    left: round2(totalShare - debt)
+  };
+}
+
+/**
+ * Админдин башкы бети: бардык колдонуучулардын эсебинин жыйындысы. Ар кимиси өз папкалары менен өзүнчө эсептелип, анан кошулат.
+ * who — кимдики экени, key — тизмеде кайталанбас аты: тендердин num'у ар бир колдонуучуда 1ден башталат.
+ */
+export function summarizeAll(ledgers) {
+  const each = ledgers.map((l) => ({ l, calc: summarize(l.tenders, l.debts, l.separate) }));
+  const items = each.flatMap(({ l, calc }) => calc.list.map((x) => ({ ...x, who: l.id, key: `${l.id}:${x.t.num}` })));
+  const [totalShare, apartShare, debt] = ["totalShare", "apartShare", "debt"].map((key) => sumOf(each.map((x) => x.calc), key));
+  return {
+    list: items.sort((a, b) => tenderDay(b.t).localeCompare(tenderDay(a.t))),
+    debts: each.flatMap(({ l }) => l.debts.map((d) => ({ ...d, who: l.id, key: `${l.id}:${d.id}` }))),
+    each: new Map(each.map(({ l, calc }) => [l.id, calc])),
+    totalShare,
+    apartShare,
     debt,
     remainingDebt: round2(Math.max(0, debt - totalShare)),
     cleared: totalShare >= debt,
